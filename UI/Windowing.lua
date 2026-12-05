@@ -56,22 +56,45 @@ function DiceSim:MakeWindowInteractive(frame, options)
     grip:SetFrameLevel(frame:GetFrameLevel() + 20)
     grip:EnableMouse(true)
 
-    local texture = grip:CreateTexture(nil, "ARTWORK")
-    texture:SetAllPoints()
-    DiceSim:ApplyTextureOrAtlas(texture, DiceSim.Theme.textures.resizeGrip)
-    texture:SetVertexColor(unpack(DiceSim.Theme.colors.accent))
-    grip.Texture = texture
+    local texture
+    if options.azeriteResizeGrip then
+        DiceSim:SkinAzeriteControl(grip)
+        local icon = grip:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(20, 20)
+        icon:SetPoint("CENTER")
+        grip.Icon = icon
+        grip.IconSize = 20
+        DiceSim:ApplyAzeriteAtlasGradientIcon(grip, DiceSim.Theme.textures.toolExternalWindow)
+        DiceSim:CreateAzeriteIconGlow(grip)
+    else
+        texture = grip:CreateTexture(nil, "ARTWORK")
+        texture:SetAllPoints()
+        DiceSim:ApplyTextureOrAtlas(texture, DiceSim.Theme.textures.resizeGrip)
+        texture:SetVertexColor(unpack(DiceSim.Theme.colors.accent))
+        grip.Texture = texture
+    end
+
+    local function SetGripState(self, hovered)
+        if options.azeriteResizeGrip then
+            DiceSim:SetAzeriteControlState(self, hovered and "hover" or "normal")
+        elseif self.Texture then
+            DiceSim:ApplyTextureOrAtlas(self.Texture, DiceSim.Theme.textures.resizeGrip)
+            self.Texture:SetVertexColor(unpack(hovered and DiceSim.Theme.colors.controlBorderHover or DiceSim.Theme.colors.accent))
+        end
+    end
 
     grip:SetScript("OnMouseDown", function(self)
         DiceSim:BringWindowToFront(frame)
-        DiceSim:ApplyTextureOrAtlas(self.Texture, DiceSim.Theme.textures.resizeGrip)
-        self.Texture:SetVertexColor(unpack(DiceSim.Theme.colors.controlBorderHover))
+        if options.azeriteResizeGrip then
+            DiceSim:SetAzeriteControlState(self, "pressed")
+        else
+            SetGripState(self, true)
+        end
         frame:StartSizing("BOTTOMRIGHT")
     end)
 
     grip:SetScript("OnMouseUp", function(self)
-        DiceSim:ApplyTextureOrAtlas(self.Texture, DiceSim.Theme.textures.resizeGrip)
-        self.Texture:SetVertexColor(unpack(DiceSim.Theme.colors.accent))
+        SetGripState(self, self:IsMouseOver())
         frame:StopMovingOrSizing()
 
         if options.onResize then
@@ -80,13 +103,11 @@ function DiceSim:MakeWindowInteractive(frame, options)
     end)
 
     grip:SetScript("OnEnter", function(self)
-        DiceSim:ApplyTextureOrAtlas(self.Texture, DiceSim.Theme.textures.resizeGrip)
-        self.Texture:SetVertexColor(unpack(DiceSim.Theme.colors.controlBorderHover))
+        SetGripState(self, true)
     end)
 
     grip:SetScript("OnLeave", function(self)
-        DiceSim:ApplyTextureOrAtlas(self.Texture, DiceSim.Theme.textures.resizeGrip)
-        self.Texture:SetVertexColor(unpack(DiceSim.Theme.colors.accent))
+        SetGripState(self, false)
     end)
 
     frame.ResizeGrip = grip

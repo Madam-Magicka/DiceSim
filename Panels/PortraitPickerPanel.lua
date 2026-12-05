@@ -43,7 +43,7 @@ function DiceSim:CreatePortraitPickerPanel(parent)
     title:SetText("Choose Portrait")
 
     local idInput = CreateInputBox(panel, 92, 28)
-    idInput:SetPoint("TOP", panel, "TOP", -128, -56)
+    idInput:SetPoint("TOP", panel, "TOP", -184, -56)
     idInput:SetNumeric(true)
     idInput:SetMaxLetters(4)
     idInput:SetText("1")
@@ -76,6 +76,17 @@ function DiceSim:CreatePortraitPickerPanel(parent)
     DiceSim:ApplyBackdrop(grid, DiceSim.Theme.colors.insetBg, DiceSim.Theme.colors.insetBorder, 1)
     panel.Grid = grid
     panel.Buttons = {}
+
+    panel.LayoutContent = function(_, height)
+        local verticalShift = math.max(0, ((height or panel:GetHeight()) - 430) / 2)
+        title:ClearAllPoints()
+        title:SetPoint("TOP", panel, "TOP", 0, -18 - verticalShift)
+        idInput:ClearAllPoints()
+        idInput:SetPoint("TOP", panel, "TOP", -184, -56 - verticalShift)
+        pageText:ClearAllPoints()
+        pageText:SetPoint("TOP", panel, "TOP", 0, -92 - verticalShift)
+    end
+    panel:LayoutContent(nil, panel:GetHeight())
 
     local function refreshPage()
         local portraits = DiceSim.GARRISON_PORTRAITS or {}

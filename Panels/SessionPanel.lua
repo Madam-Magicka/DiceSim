@@ -319,6 +319,18 @@ function DiceSim:CreateSessionPanel(parent, anchor)
     end)
 
     self.SessionPanel = panel
+    panel.LayoutContent = function(_, height)
+        local verticalShift = math.max(0, ((height or panel:GetHeight()) - 310) / 2)
+        title:ClearAllPoints()
+        title:SetPoint("TOP", panel, "TOP", 0, -20 - verticalShift)
+        joinInput:ClearAllPoints()
+        joinInput:SetPoint("TOP", panel, "TOP", -40, -128 - verticalShift)
+        rosterButtonRow:ClearAllPoints()
+        rosterButtonRow:SetPoint("TOP", panel, "TOP", 0, -170 - verticalShift)
+        hint:ClearAllPoints()
+        hint:SetPoint("TOP", panel, "TOP", 0, -206 - verticalShift)
+    end
+    panel:LayoutContent(nil, panel:GetHeight())
     self:RefreshSessionPanel()
     panel:Hide()
     return panel

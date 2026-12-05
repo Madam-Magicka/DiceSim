@@ -1,8 +1,37 @@
 local DiceSim = _G.DiceSim
 
-local ANNOUNCEMENT_POPUP_WIDTH = 560
-local ANNOUNCEMENT_POPUP_HEIGHT = 190
-local ANNOUNCEMENT_HOLD_SECONDS = 30
+local ANNOUNCEMENT_POPUP_WIDTH = 586
+local ANNOUNCEMENT_POPUP_MIN_HEIGHT = 300
+local ANNOUNCEMENT_POPUP_MAX_HEIGHT = 560
+local ANNOUNCEMENT_PAGE_BYTE_LIMIT = 180
+local ANNOUNCEMENT_MAX_BYTES = ANNOUNCEMENT_PAGE_BYTE_LIMIT * 3
+
+local function SplitAnnouncement(text)
+    local words, pages, current = {}, {}, ""
+    for word in string.gmatch(text, "%S+") do
+        if #word <= ANNOUNCEMENT_PAGE_BYTE_LIMIT then
+            table.insert(words, word)
+        else
+            local piece, index = "", 1
+            while index <= #word do
+                local firstByte = string.byte(word, index)
+                local charBytes = firstByte < 0x80 and 1
+                    or firstByte < 0xE0 and 2
+                    or firstByte < 0xF0 and 3
+                    or 4
+                local character = string.sub(word, index, index + charBytes - 1)
+                if #piece + #character > ANNOUNCEMENT_PAGE_BYTE_LIMIT then
+                    table.insert(words, piece)
+                    piece = ""
+                end
+                piece = piece .. character
+                index = index + charBytes
+            end
+            if piece ~= "" then table.insert(words, piece) end
+        end
+    end
+    return words, pages, current
+end
 
 function DiceSim:ShowAnnouncementPopup(text)
     text = string.match(text or "", "^%s*(.-)%s*$")
@@ -13,68 +42,146 @@ function DiceSim:ShowAnnouncementPopup(text)
     local popup = self.AnnouncementPopup
     if not popup then
         popup = CreateFrame("Frame", "DiceSimAnnouncementPopup", UIParent)
-        popup:SetSize(ANNOUNCEMENT_POPUP_WIDTH, ANNOUNCEMENT_POPUP_HEIGHT)
+        popup:SetSize(ANNOUNCEMENT_POPUP_WIDTH, ANNOUNCEMENT_POPUP_MIN_HEIGHT)
         popup:SetPoint("TOP", UIParent, "TOP", 0, -150)
         popup:SetFrameStrata("FULLSCREEN_DIALOG")
         popup:EnableMouse(true)
         popup:Hide()
 
-        local parchment = popup:CreateTexture(nil, "BACKGROUND")
-        parchment:SetAllPoints()
-        self:ApplyTextureOrAtlas(parchment, "adventureguide-pane-small")
-        popup.Parchment = parchment
+        local parchmentTop = popup:CreateTexture(nil, "BACKGROUND")
+        parchmentTop:SetPoint("TOP", popup, "TOP", 0, -18)
+        self:ApplyTextureOrAtlas(parchmentTop, "Glues-AnnouncementPopup-Parchment-Top", true)
+        popup.ParchmentTop = parchmentTop
 
         local closeButton = CreateFrame("Button", nil, popup)
-        closeButton:SetSize(34, 34)
-        closeButton:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -18, -16)
+        closeButton:SetSize(30, 30)
+        closeButton:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -37, -25)
         local closeIcon = closeButton:CreateTexture(nil, "ARTWORK")
         closeIcon:SetAllPoints()
-        self:ApplyTextureOrAtlas(closeIcon, "adventureguide-redx")
+        self:ApplyTextureOrAtlas(closeIcon, "uitools-icon-close")
         closeButton:SetScript("OnClick", function()
-            if popup.Fade then
-                popup.Fade:Stop()
-            end
+            popup:StopAnnouncement()
             popup:Hide()
         end)
         popup.CloseButton = closeButton
 
-        local label = popup:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        label:SetPoint("CENTER", popup, "CENTER", 0, -8)
-        label:SetWidth(ANNOUNCEMENT_POPUP_WIDTH - 126)
+        local title = popup:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        title:SetPoint("TOP", popup, "TOP", 0, -56)
+        title:SetText("Raid Announcement")
+        title:SetTextColor(0.32, 0.19, 0.07, 1)
+        popup.Title = title
+
+        local label = popup:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        label:SetPoint("TOPLEFT", popup, "TOPLEFT", 100, -104)
+        label:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -100, -104)
+        label:SetWordWrap(true)
+        label:SetNonSpaceWrap(true)
         label:SetJustifyH("CENTER")
-        label:SetJustifyV("MIDDLE")
+        label:SetJustifyV("TOP")
+        label:SetSpacing(3)
         label:SetTextColor(0.08, 0.055, 0.035, 1)
         label:SetShadowColor(1, 0.88, 0.54, 0.45)
         label:SetShadowOffset(1, -1)
         popup.Label = label
 
-        local fade = popup:CreateAnimationGroup()
-        local hold = fade:CreateAnimation("Alpha")
-        hold:SetFromAlpha(1)
-        hold:SetToAlpha(1)
-        hold:SetDuration(ANNOUNCEMENT_HOLD_SECONDS)
-        hold:SetOrder(1)
+        function popup:StopAnnouncement()
+            if self.RevealTicker then self.RevealTicker:Cancel(); self.RevealTicker = nil end
+            if self.DismissTimer then self.DismissTimer:Cancel(); self.DismissTimer = nil end
+            if self.Intro then self.Intro:Stop() end
+        end
 
-        local out = fade:CreateAnimation("Alpha")
-        out:SetFromAlpha(1)
-        out:SetToAlpha(0)
-        out:SetDuration(1.4)
-        out:SetSmoothing("OUT")
-        out:SetOrder(2)
-
-        fade:SetScript("OnFinished", function()
-            popup:Hide()
+        local intro = popup:CreateAnimationGroup()
+        local scale = intro:CreateAnimation("Scale")
+        scale:SetScale(1.14, 1.14)
+        scale:SetOrigin("CENTER", 0, 0)
+        scale:SetDuration(0.35)
+        scale:SetSmoothing("OUT")
+        local fadeIn = intro:CreateAnimation("Alpha")
+        fadeIn:SetFromAlpha(0)
+        fadeIn:SetToAlpha(1)
+        fadeIn:SetDuration(0.35)
+        fadeIn:SetSmoothing("OUT")
+        intro:SetScript("OnFinished", function()
+            popup:SetAlpha(1)
+            popup:SetScale(1)
         end)
-        popup.Fade = fade
+        popup.Intro = intro
+        popup:HookScript("OnHide", function(selfPopup)
+            selfPopup:StopAnnouncement()
+        end)
 
         self.AnnouncementPopup = popup
     end
 
-    popup.Fade:Stop()
-    popup:SetAlpha(1)
-    popup.Label:SetText(text)
+    popup:StopAnnouncement()
+    popup:SetScale(0.88)
+    popup:SetAlpha(0)
+    popup:SetHeight(ANNOUNCEMENT_POPUP_MAX_HEIGHT)
+    popup.Pages = nil
+    popup.PageIndex = 1
+    popup.Arrow = popup.Arrow or CreateFrame("Button", nil, popup)
+    popup.Arrow:SetSize(36, 36)
+    popup.Arrow:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -58, 42)
+    if not popup.Arrow.Icon then
+        popup.Arrow.Icon = popup.Arrow:CreateTexture(nil, "OVERLAY")
+        popup.Arrow.Icon:SetAllPoints()
+        self:ApplyTextureOrAtlas(popup.Arrow.Icon, "glueannouncementpopup-arrow")
+        popup.Arrow:SetScript("OnClick", function()
+            if popup.Pages and popup.PageIndex < #popup.Pages then
+                popup.PageIndex = popup.PageIndex + 1
+                popup.Arrow:SetShown(popup.PageIndex < #popup.Pages)
+                popup:RevealAnnouncementPage()
+            end
+        end)
+    end
+
+    local maxTextHeight = ANNOUNCEMENT_POPUP_MAX_HEIGHT - 170
+    popup.Label:SetText("")
+    popup.Label:SetHeight(maxTextHeight)
+    local words, pages, current = SplitAnnouncement(text)
+    for _, word in ipairs(words) do
+        local candidate = current == "" and word or (current .. " " .. word)
+        popup.Label:SetText(candidate)
+        if current ~= "" and (#candidate > ANNOUNCEMENT_PAGE_BYTE_LIMIT or popup.Label:GetStringHeight() > maxTextHeight) then
+            table.insert(pages, current)
+            current = word
+        else
+            current = candidate
+        end
+    end
+    if current ~= "" then table.insert(pages, current) end
+    local tallestPage = 0
+    for _, page in ipairs(pages) do
+        popup.Label:SetText(page)
+        tallestPage = math.max(tallestPage, popup.Label:GetStringHeight())
+    end
+    popup.Label:SetText("")
+    popup:SetHeight(math.min(ANNOUNCEMENT_POPUP_MAX_HEIGHT, math.max(ANNOUNCEMENT_POPUP_MIN_HEIGHT, tallestPage + 185)))
+    popup.Pages = pages
+    popup.Arrow:SetShown(#pages > 1)
+    popup.Label:SetText("")
+    popup.RevealAnnouncementPage = function(selfPopup)
+        if selfPopup.RevealTicker then selfPopup.RevealTicker:Cancel() end
+        if selfPopup.DismissTimer then selfPopup.DismissTimer:Cancel() end
+        local pageText = selfPopup.Pages[selfPopup.PageIndex] or ""
+        local pageWords, visible = {}, {}
+        for word in string.gmatch(pageText, "%S+") do table.insert(pageWords, word) end
+        local index = 0
+        selfPopup.Label:SetText("")
+        selfPopup.RevealTicker = C_Timer.NewTicker(0.09, function()
+            index = index + 1
+            if pageWords[index] then
+                table.insert(visible, pageWords[index])
+                selfPopup.Label:SetText(table.concat(visible, " "))
+            else
+                selfPopup.RevealTicker:Cancel()
+                selfPopup.RevealTicker = nil
+            end
+        end)
+    end
     popup:Show()
-    popup.Fade:Play()
+    popup.Intro:Play()
+    popup:RevealAnnouncementPage()
 end
 
 function DiceSim:CreateDMPanel(parent, anchor)
@@ -93,7 +200,7 @@ function DiceSim:CreateDMPanel(parent, anchor)
     title:SetText("DM Panel")
 
     local toolRow = CreateFrame("Frame", nil, panel)
-    toolRow:SetSize(172, 40)
+    toolRow:SetSize(224, 40)
     toolRow:SetPoint("TOP", title, "BOTTOM", 0, -18)
 
     local announce = CreateTrayButton(toolRow, "DiceSimRaidAnnounceButton", self.Theme.textures.raidAnnounce, "Raid Announce")
@@ -108,6 +215,7 @@ function DiceSim:CreateDMPanel(parent, anchor)
     local announceInput = CreateTextInputBox(panel, 340, 32, 220, false)
     announceInput:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -104)
     announceInput:SetPoint("RIGHT", panel, "RIGHT", -18, 0)
+    announceInput:SetMaxLetters(ANNOUNCEMENT_MAX_BYTES)
     SetInputPlaceholder(announceInput, "Raid warning text")
     announceInput:SetScript("OnEnterPressed", function(self)
         DiceSim:AnnounceRaidWarning(self:GetText())
@@ -143,6 +251,15 @@ function DiceSim:CreateDMPanel(parent, anchor)
     self:ApplyTextureOrAtlas(rounds.Icon, self.Theme.textures.rounds)
     rounds:SetScript("OnClick", function()
         self:ToggleRoundsTracker()
+    end)
+
+    local progress = CreateTrayButton(toolRow, "DiceSimDMProgressButton", "Flag-2", "Progress Bar")
+    progress:SetPoint("LEFT", rounds, "RIGHT", 6, 0)
+    progress:SetSize(40, 40)
+    progress:SetIconSize(31)
+    self:ApplyTextureOrAtlas(progress.Icon, "Flag-2")
+    progress:SetScript("OnClick", function()
+        self:ToggleProgressTracker()
     end)
 
     local divider = CreateDivider(panel)
@@ -313,30 +430,21 @@ function DiceSim:ToggleAssistant(name)
 end
 
 function DiceSim:ToggleDMRosterMenu(anchor, mode)
-    if self.DMRosterMenu and self.DMRosterMenu:IsShown() and self.DMRosterMenu.Mode == mode then
-        self.DMRosterMenu:Hide()
+    if self.DMRosterMenu and self.DMRosterMenu:IsMenuOpen() and self.DMRosterMenu.Mode == mode then
+        self.DMRosterMenu:CloseMenu()
         return
     end
 
     local menu = self.DMRosterMenu
     if not menu then
-        local theme = self.Theme
-        menu = CreateFrame("Frame", "DiceSimDMRosterMenu", UIParent, "BackdropTemplate")
-        menu:SetFrameStrata("DIALOG")
-        menu:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Buttons\\WHITE8X8",
-            edgeSize = 1,
-        })
-        menu:SetBackdropColor(unpack(theme.colors.panelBg))
-        menu:SetBackdropBorderColor(unpack(theme.colors.panelBorder))
-        menu.Rows = {}
+        menu = CreateFrame("DropdownButton", "DiceSimDMRosterMenu", UIParent, "WowStyle1DropdownTemplate")
+        menu:SetSize(1, 1)
+        menu:SetAlpha(0)
+        menu:EnableMouse(false)
         self.DMRosterMenu = menu
     end
 
-    for _, row in ipairs(menu.Rows) do
-        row:Hide()
-    end
+    if menu:IsMenuOpen() then menu:CloseMenu() end
 
     local members = {}
     for _, member in ipairs(self:GetGroupMemberOptions()) do
@@ -344,72 +452,28 @@ function DiceSim:ToggleDMRosterMenu(anchor, mode)
             table.insert(members, member)
         end
     end
-    local width = math.max(anchor:GetWidth(), 220)
-    menu:SetSize(width, math.max(1, #members) * 28 + 8)
+    menu:SetSize(math.max(anchor:GetWidth(), 220), 1)
     menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
+    menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
     menu.Mode = mode
-
-    for index, member in ipairs(members) do
-        local row = menu.Rows[index]
-        if not row then
-            local theme = DiceSim.Theme
-            row = CreateFrame("Button", nil, menu, "BackdropTemplate")
-            row:SetBackdrop({
-                bgFile = "Interface\\Buttons\\WHITE8X8",
-                edgeFile = "Interface\\Buttons\\WHITE8X8",
-                edgeSize = 1,
-            })
-            row:SetBackdropColor(unpack(theme.colors.controlBg))
-            row:SetBackdropBorderColor(unpack(theme.colors.controlBorder))
-            row:SetHeight(26)
-
-            local bullet = row:CreateTexture(nil, "OVERLAY")
-            bullet:SetSize(18, 18)
-            bullet:SetPoint("LEFT", row, "LEFT", 8, 0)
-            row.Bullet = bullet
-
-            local label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-            label:SetPoint("LEFT", bullet, "RIGHT", 8, 0)
-            label:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-            label:SetJustifyH("LEFT")
-            if DiceSim.ApplyFontStringScale then
-                DiceSim:ApplyFontStringScale(label)
-            end
-            row.Label = label
-            menu.Rows[index] = row
+    menu:SetupMenu(function(_, rootDescription)
+        rootDescription:SetTag("DICESIM_DM_ROSTER")
+        for _, member in ipairs(members) do
+            local memberKey = self:GetSessionMemberKey(member.value)
+            local active = mode == "assistant" and self.SessionAssistants and self.SessionAssistants[memberKey]
+                or mode == "player" and not (self.SessionHiddenPlayers and self.SessionHiddenPlayers[memberKey])
+            local dot = active and "|cff43e46a\226\151\143|r" or "|cffff5757\226\151\143|r"
+            rootDescription:CreateButton(dot .. "  " .. member.label, function()
+                if mode == "assistant" then
+                    DiceSim:ToggleAssistant(member.value)
+                else
+                    DiceSim:ToggleSessionMember(member.value)
+                end
+                if menu:IsMenuOpen() then menu:CloseMenu() end
+            end)
         end
-
-        local memberKey = self:GetSessionMemberKey(member.value)
-        local active = mode == "assistant" and self.SessionAssistants and self.SessionAssistants[memberKey]
-            or mode == "player" and not (self.SessionHiddenPlayers and self.SessionHiddenPlayers[memberKey])
-
-        row.Label:SetText(member.label)
-        row.Bullet:SetVertexColor(1, 1, 1, 1)
-        if active then
-            self:ApplyTextureOrAtlas(row.Bullet, "MonsterFriend")
-        elseif mode == "assistant" then
-            self:ApplyTextureOrAtlas(row.Bullet, "MonsterNeutral")
-        else
-            self:ApplyTextureOrAtlas(row.Bullet, "MonsterEnemy")
-        end
-        row:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, -4 - ((index - 1) * 28))
-        row:SetPoint("RIGHT", menu, "RIGHT", -4, 0)
-        row:SetScript("OnClick", function()
-            if mode == "assistant" then
-                DiceSim:ToggleAssistant(member.value)
-            else
-                DiceSim:ToggleSessionMember(member.value)
-            end
-
-            DiceSim:ToggleDMRosterMenu(anchor, mode)
-            DiceSim:ToggleDMRosterMenu(anchor, mode)
-        end)
-        row:Show()
-    end
-
-    menu:SetFrameLevel((anchor:GetFrameLevel() or 1) + 80)
-    menu:Show()
+    end)
+    menu:OpenMenu()
 end
 
 function DiceSim:AnnounceRaidWarning(text)
@@ -419,7 +483,7 @@ function DiceSim:AnnounceRaidWarning(text)
     end
 
     self:ShowAnnouncementPopup(text)
-    self:SendSessionMessage("ANN:" .. text)
+    self:SendAnnouncementMessage(text)
 
     if SendChatMessage and IsInRaid and IsInRaid() then
         SendChatMessage(text, "RAID_WARNING")

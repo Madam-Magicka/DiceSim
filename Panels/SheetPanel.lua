@@ -2,6 +2,62 @@
 
 local DiceSim = _G.DiceSim
 local Clamp = DiceSim.Utils.Clamp
+local CLASS_BACKGROUND_ATLASES = {
+    MAGE = "UI-Character-Info-Mage-BG",
+    PALADIN = "UI-Character-Info-Paladin-BG",
+    ROGUE = "UI-Character-Info-Rogue-BG",
+    WARLOCK = "UI-Character-Info-Warlock-BG",
+    WARRIOR = "UI-Character-Info-Warrior-BG",
+    MONK = "UI-Character-Info-Monk-BG",
+    PRIEST = "UI-Character-Info-Priest-BG",
+    SHAMAN = "UI-Character-Info-Shaman-BG",
+    DEATHKNIGHT = "UI-Character-Info-DeathKnight-BG",
+    DRUID = "UI-Character-Info-Druid-BG",
+    DEMONHUNTER = "UI-Character-Info-DemonHunter-BG",
+    HUNTER = "UI-Character-Info-Hunter-BG",
+}
+
+function DiceSim:SetSheetClass(classFile)
+    local panel = self.SheetPanel
+    local dropdown = panel and panel.ClassDropdown
+    if not dropdown then
+        return
+    end
+
+    local selected
+    for _, option in ipairs(CLASS_OPTIONS or {}) do
+        if option.value == classFile or option.label == classFile then
+            selected = option
+            break
+        end
+    end
+
+    dropdown.Value = selected and selected.value or nil
+    dropdown.SelectedOption = selected
+    dropdown.Label:SetText(selected and selected.label or "Class")
+    if panel.ClassBackground then
+        panel.ClassBackground:SetTexture(nil)
+        panel.ClassBackground:SetVertexColor(1, 1, 1, 1)
+        panel.ClassBackground:Hide()
+        if selected then
+            local classAtlas = CLASS_BACKGROUND_ATLASES[selected.value]
+            local atlasInfo = classAtlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(classAtlas)
+            if atlasInfo and panel.ClassBackground.SetAtlas then
+                panel.ClassBackground:SetAtlas(classAtlas)
+                panel.ClassBackground:SetAlpha(1)
+                panel.ClassBackground:Show()
+            else
+                local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[selected.value]
+                panel.ClassBackground:SetTexture("Interface\\Buttons\\WHITE8X8")
+                if color then
+                    panel.ClassBackground:SetVertexColor(color.r, color.g, color.b, 1)
+                    panel.ClassBackground:SetAlpha(0.22)
+                    panel.ClassBackground:Show()
+                end
+            end
+        end
+    end
+end
 
 function DiceSim:CreateDiceSystemImportPanel(parent)
     local panel = CreatePanel(parent, "DiceSimDiceSystemImportPanel", 420, 360)
@@ -95,9 +151,9 @@ function DiceSim:CreateSheetPanel(parent, anchor)
     local panel = CreatePanel(parent, "DiceSimSheetPanel", 440, 650)
     panel.TutorialKey = "sheet"
     panel:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, 8)
+    panel.ClassBackground = panel.BackgroundArt
     if panel.BackgroundArt then
-        self:ApplyTextureOrAtlas(panel.BackgroundArt, theme.textures.sheetPanelBg)
-        panel.BackgroundArt:SetAlpha(0.56)
+        panel.BackgroundArt:Hide()
     end
 
     local SHEET_CONTENT_WIDTH = 390
@@ -210,7 +266,7 @@ function DiceSim:CreateSheetPanel(parent, anchor)
     portrait:SetScript("OnEnter", function()
         if self:CanEditSheetIdentity(panel.Unit or "player") then
             GameTooltip:SetOwner(portrait, "ANCHOR_TOP")
-            GameTooltip:SetText("Choose Portrait Ring")
+            GameTooltip:SetText("Choose Portrait Design")
             GameTooltip:Show()
         end
     end)
@@ -222,7 +278,6 @@ function DiceSim:CreateSheetPanel(parent, anchor)
             self:OpenPortraitRingPicker()
         end
     end)
-
     local portraitMask = portrait:CreateMaskTexture()
     portraitMask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     portraitMask:SetAllPoints(portrait)
@@ -266,16 +321,18 @@ function DiceSim:CreateSheetPanel(parent, anchor)
     local classLabel = CreateLabel(sheetContent, "Class")
     classLabel:SetPoint("TOPLEFT", portrait, "BOTTOM", 10, -24)
 
-    local classBox = CreateTextInputBox(sheetContent, 168, 30, 32, false)
-    classBox:SetPoint("TOPLEFT", classLabel, "BOTTOMLEFT", 0, -5)
-    SetInputPlaceholder(classBox, "Class")
-    classBox:HookScript("OnTextChanged", function()
+    local classDropdown = CreateDropdownField(sheetContent, "Class", CLASS_OPTIONS or {}, function(value)
+        self:SetSheetClass(value)
         if DiceSim.SaveCurrentSheetData then
             DiceSim:SaveCurrentSheetData()
         end
     end)
-    panel.ClassInput = classBox
-    table.insert(panel.IdentityInputs, classBox)
+    classDropdown.Value = nil
+    classDropdown:SetSize(168, 30)
+    classDropdown:SetPoint("TOPLEFT", classLabel, "BOTTOMLEFT", 0, -5)
+    panel.ClassDropdown = classDropdown
+    panel.ClassInput = classDropdown
+    table.insert(panel.IdentityInputs, classDropdown)
 
     local biographyContainer = CreateFrame("Frame", nil, sheetContent, "BackdropTemplate")
     biographyContainer:SetSize(BIO_WIDTH, 96)
@@ -359,6 +416,12 @@ function DiceSim:CreateSheetPanel(parent, anchor)
     pointBudget:SetText("Points: " .. CHARACTER_POINT_BUDGET .. "/" .. CHARACTER_POINT_BUDGET)
     panel.PointBudgetText = pointBudget
 
+    local pointTitleArt = pointBudgetRow:CreateTexture(nil, "BACKGROUND")
+    self:ApplyTextureOrAtlas(pointTitleArt, "UI-Character-Info-Title")
+    pointTitleArt:SetSize(172, 34)
+    pointTitleArt:SetPoint("CENTER", pointBudget, "CENTER", 0, 0)
+    pointTitleArt:SetDrawLayer("BACKGROUND", 1)
+
     local pointBudgetPlus = CreateProfileAdjustButton(pointBudgetRow, "Interface\\Buttons\\UI-PlusButton-Up", "Increase Points")
     pointBudgetPlus:SetPoint("LEFT", pointBudget, "RIGHT", 4, 0)
     pointBudgetPlus:Show()
@@ -368,21 +431,27 @@ function DiceSim:CreateSheetPanel(parent, anchor)
     table.insert(panel.EditableControls, pointBudgetPlus)
 
     local attributesHeaderRow = CreateFrame("Frame", nil, sheetContent)
-    attributesHeaderRow:SetSize(170, 24)
+    attributesHeaderRow:SetSize(236, 26)
     attributesHeaderRow:SetPoint("TOP", pointBudgetRow, "BOTTOM", 0, -16)
 
-    local attributesTitle = sheetContent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    local attributesTitleArt = attributesHeaderRow:CreateTexture(nil, "BACKGROUND")
+    self:ApplyTextureOrAtlas(attributesTitleArt, "UI-Character-Info-Title")
+    attributesTitleArt:SetSize(190, 32)
+    attributesTitleArt:SetPoint("CENTER", attributesHeaderRow, "CENTER")
+
+    local attributesTitle = attributesHeaderRow:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     attributesTitle:SetPoint("CENTER", attributesHeaderRow, "CENTER", 0, 0)
+    attributesTitle:SetWidth(190)
     attributesTitle:SetText("Attributes")
     panel.AttributesTitle = attributesTitle
 
     local removeAttributeButton = CreateProfileAdjustButton(sheetContent, "Interface\\Buttons\\UI-MinusButton-Up", "Remove Attribute")
-    removeAttributeButton:SetPoint("RIGHT", attributesTitle, "LEFT", -10, 0)
+    removeAttributeButton:SetPoint("LEFT", attributesHeaderRow, "LEFT", 0, 0)
     removeAttributeButton:Show()
     table.insert(panel.EditableControls, removeAttributeButton)
 
     local addAttributeButton = CreateProfileAdjustButton(sheetContent, "Interface\\Buttons\\UI-PlusButton-Up", "Add Attribute")
-    addAttributeButton:SetPoint("LEFT", attributesTitle, "RIGHT", 10, 0)
+    addAttributeButton:SetPoint("RIGHT", attributesHeaderRow, "RIGHT", 0, 0)
     addAttributeButton:Show()
     table.insert(panel.EditableControls, addAttributeButton)
 
@@ -414,7 +483,8 @@ function DiceSim:CreateSheetPanel(parent, anchor)
         end
 
         local bottomY = 560 + (#panel.StatRows * 29)
-        sheetContent:SetHeight(math.max(720, bottomY))
+        panel.ContentBaseHeight = math.max(720, bottomY)
+        sheetContent:SetHeight(panel.ContentBaseHeight)
     end
 
     function panel:AddAttributeRow(name, value)
@@ -614,6 +684,15 @@ function DiceSim:CreateSheetPanel(parent, anchor)
     layoutAttributeRows()
 
     self.SheetPanel = panel
+    panel.LayoutContent = function()
+        local contentWidth = math.max(SHEET_CONTENT_WIDTH, sheetScroll:GetWidth() or SHEET_CONTENT_WIDTH)
+        local intrinsicHeight = panel.ContentBaseHeight or 720
+        local contentHeight = math.max(intrinsicHeight, sheetScroll:GetHeight() or intrinsicHeight)
+        sheetContent:ClearAllPoints()
+        sheetContent:SetPoint("TOP", sheetScroll, "TOP", 0, -math.max(0, (contentHeight - intrinsicHeight) / 2))
+        sheetContent:SetSize(contentWidth, contentHeight)
+    end
+    panel:LayoutContent()
     self:LoadCurrentSheetData()
     self:RefreshSheetMath()
     self:RefreshSheetSystemStatus()

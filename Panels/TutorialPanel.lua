@@ -153,13 +153,13 @@ DiceSim.Tutorials = {
         },
     },
     portraitRingPicker = {
-        title = "Portrait Ring Picker",
+        title = "Portrait Design Picker",
         lines = {
-            "The Portrait Ring Picker changes the decorative ring around your player portrait.",
+            "The Portrait Design Picker changes the decorative design around your player portrait.",
             "Click your Sheet portrait to open it. Hovering the portrait glow indicates it is clickable.",
-            "The selected ring appears on your Sheet portrait and compact character panel around the main container.",
-            "Ring sizes are normalized where possible, with special handling for rings that need to sit behind or around the portrait.",
-            "Your ring choice is saved with your sheet data and syncs to other players.",
+            "The selected design appears on your Sheet portrait and compact character panel around the main container.",
+            "Design sizes are normalized where possible, with special handling for designs that sit behind or around the portrait.",
+            "Your design choice is saved with your sheet data and syncs to other players.",
         },
     },
 }
@@ -196,6 +196,13 @@ function DiceSim:CreateTutorialPanel(parent)
     text:SetJustifyV("TOP")
     text:SetNonSpaceWrap(true)
     panel.BodyText = text
+    panel.LayoutContent = function()
+        local contentWidth = math.max(310, (scrollBox.ScrollFrame:GetWidth() or 338) - 8)
+        text:SetWidth(contentWidth - 8)
+        scrollBox.Content:SetWidth(contentWidth)
+        scrollBox.Content:SetHeight(math.max(260, text:GetStringHeight() + 16))
+    end
+    panel:LayoutContent()
 
     self.TutorialPanel = panel
     panel:Hide()
@@ -210,8 +217,7 @@ function DiceSim:OpenTutorial(key)
 
     self.TutorialPanel.Title:SetText(tutorial.title or "DiceSim")
     self.TutorialPanel.BodyText:SetText(table.concat(tutorial.lines or {}, "\n\n"))
-    local height = math.max(260, self.TutorialPanel.BodyText:GetStringHeight() + 16)
-    self.TutorialPanel.ScrollBox.Content:SetSize(310, height)
+    self.TutorialPanel:LayoutContent()
     self.TutorialPanel:Show()
     self:BringWindowToFront(self.TutorialPanel)
 end

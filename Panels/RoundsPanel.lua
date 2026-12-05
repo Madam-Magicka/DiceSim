@@ -103,3 +103,129 @@ function DiceSim:CreateRoundsTracker(parent)
     self:RefreshRoundsTracker()
     return tracker
 end
+
+function DiceSim:RefreshProgressTracker()
+    local tracker = self.ProgressTracker
+    if not tracker then
+        return
+    end
+
+    self.ProgressValue = math.max(0, math.min(100, math.floor(tonumber(self.ProgressValue) or 0)))
+    tracker.ProgressBar:SetValue(self.ProgressValue)
+    tracker.Label:SetText(self.ProgressValue .. "%")
+
+    local canManage = self:CanManageTools()
+    tracker.MinusButton:SetShown(canManage)
+    tracker.PlusButton:SetShown(canManage)
+end
+
+function DiceSim:SetProgressValue(value, shouldBroadcast)
+    self.ProgressValue = math.max(0, math.min(100, math.floor(tonumber(value) or 0)))
+    self:RefreshProgressTracker()
+    self:SaveSessionSnapshot()
+
+    if shouldBroadcast then
+        self:SendSessionMessage("PBR:" .. self.ProgressValue .. ":" .. (self.ProgressTracker and self.ProgressTracker:IsShown() and "1" or "0"))
+    end
+end
+
+function DiceSim:SetProgressTrackerShown(isShown, shouldBroadcast)
+    if not self.ProgressTracker then
+        return
+    end
+
+    self.ProgressTracker:SetShown(isShown and true or false)
+    self:RefreshProgressTracker()
+    self:SaveSessionSnapshot()
+
+    if shouldBroadcast then
+        self:SendSessionMessage("PBR:" .. (self.ProgressValue or 0) .. ":" .. (isShown and "1" or "0"))
+    end
+end
+
+function DiceSim:ToggleProgressTracker()
+    if not self:CanManageTools() then
+        return
+    end
+
+    self:SetProgressTrackerShown(not self.ProgressTracker:IsShown(), true)
+end
+
+function DiceSim:AdjustProgressValue(delta)
+    if not self:CanManageTools() then
+        return
+    end
+
+    self:SetProgressValue((self.ProgressValue or 0) + ((tonumber(delta) or 0) * 5), true)
+end
+
+function DiceSim:CreateProgressTracker(parent)
+    local tracker = CreateFrame("Frame", "DiceSimProgressTracker", parent)
+    tracker:SetPoint("TOP", self.RoundsTracker or parent, "BOTTOM", 0, -2)
+    tracker:SetFrameLevel(parent:GetFrameLevel() + 19)
+    tracker:Hide()
+
+    local backgroundAtlas = "UI-Journeys-renown-progressbar-BG"
+    local frameAtlas = "UI-Journeys-renown-progressbar-frame"
+    local fillAtlas = "UI-Journeys-renown-progressbar-fill"
+    local atlasScale = 0.85
+    local function SetScaledAtlas(texture, atlas, fallbackWidth, fallbackHeight)
+        local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+        texture:SetAtlas(atlas)
+        if info and info.width and info.height then
+            texture:SetSize(info.width * atlasScale, info.height * atlasScale)
+        else
+            texture:SetSize(fallbackWidth, fallbackHeight)
+        end
+    end
+
+    local progressBar = CreateFrame("StatusBar", nil, tracker)
+    progressBar:SetSize(335 * atlasScale, 18 * atlasScale)
+    progressBar:SetPoint("CENTER")
+    progressBar:SetMinMaxValues(0, 100)
+    progressBar:SetStatusBarTexture(fillAtlas)
+    tracker.ProgressBar = progressBar
+
+    local barWidth = progressBar:GetWidth()
+    tracker:SetSize(barWidth + 102, 50)
+
+    local barBackground = progressBar:CreateTexture(nil, "BACKGROUND")
+    barBackground:SetPoint("CENTER", progressBar, "CENTER")
+    SetScaledAtlas(barBackground, backgroundAtlas, barWidth + 18, 26)
+    tracker.BarBackground = barBackground
+
+    local frameArt = progressBar:CreateTexture(nil, "OVERLAY")
+    frameArt:SetPoint("CENTER", progressBar, "CENTER")
+    SetScaledAtlas(frameArt, frameAtlas, barWidth + 18, 26)
+    tracker.FrameArt = frameArt
+
+    local label = tracker:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("CENTER", progressBar, "CENTER", 0, 0)
+    label:SetTextColor(1, 0.92, 0.68, 1)
+    label:SetShadowColor(0, 0, 0, 1)
+    label:SetShadowOffset(1, -1)
+    tracker.Label = label
+
+    local minus = CreateTrayButton(tracker, "DiceSimProgressMinusButton", "Interface\\Buttons\\UI-MinusButton-Up", "Decrease Progress")
+    minus:SetPoint("RIGHT", progressBar, "LEFT", -8, 0)
+    minus:SetSize(32, 32)
+    minus:SetIconSize(22)
+    minus:SetScript("OnClick", function()
+        self:AdjustProgressValue(-1)
+    end)
+    tracker.MinusButton = minus
+
+    local plus = CreateTrayButton(tracker, "DiceSimProgressPlusButton", "Interface\\Buttons\\UI-PlusButton-Up", "Increase Progress")
+    plus:SetPoint("LEFT", progressBar, "RIGHT", 8, 0)
+    plus:SetSize(32, 32)
+    plus:SetIconSize(22)
+    plus:SetScript("OnClick", function()
+        self:AdjustProgressValue(1)
+    end)
+    tracker.PlusButton = plus
+
+    self.ProgressTracker = tracker
+    self.ProgressValue = self.ProgressValue or 0
+    self:RefreshProgressTracker()
+    return tracker
+end

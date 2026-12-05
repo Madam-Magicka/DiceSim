@@ -25,14 +25,10 @@ function DiceSim:CreateMainFrame()
     frame:RegisterForDrag("RightButton")
     frame:SetBackdrop({
         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
-        tile = true,
-        tileSize = 32,
-        edgeSize = 32,
         insets = { left = 8, right = 8, top = 8, bottom = 8 },
     })
     frame:SetBackdropColor(unpack(theme.colors.frameBg))
-    frame:SetBackdropBorderColor(unpack(theme.colors.frameBorder))
+    frame.NineSliceBorder = self:CreateNineSliceBorder(frame, "OVERLAY")
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame:Hide()
@@ -46,6 +42,7 @@ function DiceSim:CreateMainFrame()
         minHeight = MAIN_HEIGHT,
         maxWidth = 2600,
         maxHeight = 1600,
+        azeriteResizeGrip = true,
         onResize = function()
             self:RefreshCanvas()
         end,
@@ -73,16 +70,8 @@ function DiceSim:CreateMainFrame()
     viewport:SetBackdropBorderColor(unpack(theme.colors.insetBorder))
     viewport:SetScript("OnMouseDown", function(_, button)
         if button == "LeftButton" then
-            if CloseDropDownMenus then
-                CloseDropDownMenus()
-            end
-
-            if self.ActiveDropdown then
-                self.ActiveDropdown:Hide()
-
-                if self.ActiveDropdown.Submenu then
-                    self.ActiveDropdown.Submenu:Hide()
-                end
+            if Menu and Menu.GetManager then
+                Menu.GetManager():CloseMenus()
             end
 
             self:StartPan()
@@ -165,33 +154,36 @@ function DiceSim:CreateMainFrame()
     self:ApplyBackdrop(topTray, theme.colors.controlBg, theme.colors.controlBorder, 1)
     table.insert(self.MainContent, topTray)
 
+    local function HideControlSquare(button)
+        for _, edge in ipairs(button.AzeriteBorder or {}) do
+            edge:Hide()
+        end
+    end
+
     local settingsButton = CreateTrayButton(topTray, "DiceSimSettingsButton", theme.textures.settings, "Settings")
+    HideControlSquare(settingsButton)
     settingsButton:SetSize(theme.sizes.iconButton, theme.sizes.iconButton)
-    settingsButton:SetIconSize(35)
-    settingsButton.AtlasSet = {
-        normal = theme.textures.settings,
-        hover = theme.textures.settingsHover,
-        pressed = theme.textures.settingsPressed,
-        disabled = theme.textures.settingsDisabled,
-    }
-    self:ApplyTextureOrAtlas(settingsButton.Icon, theme.textures.settings)
+    settingsButton:SetIconSize(26)
     settingsButton:SetScript("OnClick", function()
         self:ToggleSettingsPanel()
     end)
     self.SettingsButton = settingsButton
 
     local minimizeButton = CreateTrayButton(topTray, "DiceSimMinimizeButton", "Interface\\Buttons\\UI-MinusButton-Up", "Minimize")
+    HideControlSquare(minimizeButton)
     minimizeButton:SetScript("OnClick", function()
         self:Minimize()
     end)
 
     local fitButton = CreateTrayButton(topTray, "DiceSimFitButton", "Interface\\Buttons\\UI-Panel-BiggerButton-Up", "Fit Screen")
+    HideControlSquare(fitButton)
     fitButton:SetScript("OnClick", function()
         self:FitScreen()
     end)
     self.FitButton = fitButton
 
     local closeButton = CreateTrayButton(topTray, "DiceSimCloseButton", "Interface\\Buttons\\UI-StopButton", "Exit")
+    HideControlSquare(closeButton)
     closeButton:SetPoint("RIGHT", topTray, "RIGHT", -3, 0)
     fitButton:SetPoint("RIGHT", closeButton, "LEFT", -1, 0)
     minimizeButton:SetPoint("RIGHT", fitButton, "LEFT", -1, 0)
@@ -276,6 +268,7 @@ function DiceSim:CreateMainFrame()
     self:CreateSheetPanel(frame, bottomTray)
     self:CreateDMPanel(frame, bottomTray)
     self:CreateRoundsTracker(frame)
+    self:CreateProgressTracker(frame)
     self:CreateEventLogPanel(frame, bottomTray)
     self:CreateSettingsPanel(frame, topTray)
     self:CreateCoordinateTracker(frame)
@@ -388,7 +381,7 @@ function DiceSim:OpenBuffDebuffPanel(context, affectType)
         end
         self.BuffDebuffPanel.SelectedIcon = FALLBACK_AFFECT_ICON_OPTIONS[1].icon
         if self.BuffDebuffPanel.IconPreview then
-            self.BuffDebuffPanel.IconPreview:SetTexture(self.BuffDebuffPanel.SelectedIcon)
+            self:ApplyTextureOrAtlas(self.BuffDebuffPanel.IconPreview, self.BuffDebuffPanel.SelectedIcon)
         end
         if self.BuffDebuffPanel.IconButton then
             self.BuffDebuffPanel.IconButton.SelectedIcon = self.BuffDebuffPanel.SelectedIcon
@@ -417,6 +410,7 @@ function DiceSim:Minimize()
     self.IsMinimized = true
     self.WasAddPanelShown = self.AddPanel and self.AddPanel:IsShown()
     self.WasRoundsTrackerShown = self.RoundsTracker and self.RoundsTracker:IsShown()
+    self.WasProgressTrackerShown = self.ProgressTracker and self.ProgressTracker:IsShown()
     self:SetMainContentShown(false)
 
     if self.AddPanel then
@@ -443,6 +437,9 @@ function DiceSim:Minimize()
     if self.RoundsTracker then
         self.RoundsTracker:Hide()
     end
+    if self.ProgressTracker then
+        self.ProgressTracker:Hide()
+    end
     self.Frame:SetSize(MINIMIZED_WIDTH, MINIMIZED_HEIGHT)
     self:RefreshMinimizedStatus()
     self.MinimizedBar:Show()
@@ -458,6 +455,9 @@ function DiceSim:Expand()
     end
     if self.RoundsTracker and self.WasRoundsTrackerShown then
         self.RoundsTracker:Show()
+    end
+    if self.ProgressTracker and self.WasProgressTrackerShown then
+        self.ProgressTracker:Show()
     end
     self:RefreshCanvas()
 end

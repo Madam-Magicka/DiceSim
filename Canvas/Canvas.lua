@@ -24,16 +24,8 @@ local function MakeCanvasObjectDraggable(owner, object)
     object:SetMovable(false)
 
     object:HookScript("OnMouseDown", function(self)
-        if CloseDropDownMenus then
-            CloseDropDownMenus()
-        end
-
-        if owner.ActiveDropdown then
-            owner.ActiveDropdown:Hide()
-
-            if owner.ActiveDropdown.Submenu then
-                owner.ActiveDropdown.Submenu:Hide()
-            end
+        if Menu and Menu.GetManager then
+            Menu.GetManager():CloseMenus()
         end
 
         owner:BringCanvasObjectToFront(self)
@@ -553,258 +545,7 @@ function DiceSim:MakeCanvasMetricEditable(bar)
 end
 
 function DiceSim:CreateCanvasPanelEditOverlay(panel)
-    local theme = self.Theme
-    local overlay = CreateFrame("Frame", nil, panel, "BackdropTemplate")
-    overlay:SetAllPoints(panel)
-    overlay:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
-    })
-    overlay:SetBackdropColor(unpack(theme.colors.panelBg))
-    overlay:SetBackdropBorderColor(unpack(theme.colors.panelBorder))
-    overlay:SetFrameLevel(panel:GetFrameLevel() + 5)
-    overlay:Hide()
-
-    local closeButton = CreateTrayButton(overlay, nil, "Interface\\Buttons\\UI-StopButton", "Exit")
-    closeButton:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -8, -8)
-    WireCloseButton(closeButton, function()
-        overlay:Hide()
-    end)
-
-    local scrollFrame = CreateFrame("ScrollFrame", nil, overlay, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", overlay, "TOPLEFT", 8, -38)
-    scrollFrame:SetPoint("BOTTOMRIGHT", overlay, "BOTTOMRIGHT", -28, 8)
-    ApplyScrollBarSkin(scrollFrame)
-
-    local editContent = CreateFrame("Frame", nil, scrollFrame)
-    editContent:SetSize(CANVAS_OBJECT_PANEL_WIDTH - 44, 560)
-    scrollFrame:SetScrollChild(editContent)
-    overlay.ScrollFrame = scrollFrame
-    overlay.EditContent = editContent
-
-    local portraitTitle = CreateLabel(editContent, "Portrait")
-    portraitTitle:SetPoint("TOP", editContent, "TOP", 0, -2)
-
-    local portraitButton = CreateFrame("Button", nil, editContent)
-    portraitButton:SetPoint("TOP", portraitTitle, "BOTTOM", 0, -6)
-    portraitButton:SetSize(70, 70)
-    overlay.PortraitButton = portraitButton
-
-    local portraitPreview = portraitButton:CreateTexture(nil, "ARTWORK")
-    portraitPreview:SetPoint("CENTER")
-    portraitPreview:SetSize(48, 48)
-    portraitPreview:SetTexture(panel.Portrait:GetTexture())
-    portraitButton.Preview = portraitPreview
-
-    local portraitRing = portraitButton:CreateTexture(nil, "OVERLAY")
-    portraitRing:SetAllPoints()
-    self:ApplyTextureOrAtlas(portraitRing, "Artifacts-PerkRing-Final")
-    portraitButton.Ring = portraitRing
-
-    local portraitGlow = portraitButton:CreateTexture(nil, "HIGHLIGHT")
-    portraitGlow:SetAllPoints()
-    self:ApplyTextureOrAtlas(portraitGlow, "Artifacts-PerkRing-Final")
-    portraitGlow:SetBlendMode("ADD")
-    portraitGlow:SetVertexColor(1.0, 0.74, 0.22, 0.9)
-    portraitButton:SetHighlightTexture(portraitGlow, "ADD")
-
-    portraitButton:SetScript("OnClick", function()
-        self:OpenPortraitPicker(function(path)
-            panel.Portrait:SetTexture(path)
-            portraitPreview:SetTexture(path)
-            portraitButton.SelectedPortrait = path
-            self:ScheduleSessionSnapshot()
-        end, panel.Portrait:GetTexture())
-    end)
-
-    local portraitDivider = CreateDivider(editContent)
-    portraitDivider:SetPoint("TOP", portraitButton, "BOTTOM", 0, -10)
-    portraitDivider:SetWidth(210)
-
-    local titleLabel = CreateLabel(editContent, "Title")
-    titleLabel:SetPoint("TOP", portraitDivider, "BOTTOM", 0, -10)
-
-    local nameInput = CreateTextInputBox(editContent, 176, 28, 40, false)
-    nameInput:SetPoint("TOP", titleLabel, "BOTTOM", 0, -4)
-    nameInput:SetJustifyH("CENTER")
-    nameInput:SetText(panel.TargetName)
-    SetInputPlaceholder(nameInput, "Enemy name")
-    nameInput:SetScript("OnEnterPressed", function(self)
-        panel.TargetName = self:GetText()
-        panel.NameLabel:SetText(panel.TargetName)
-        self:ClearFocus()
-        DiceSim:RefreshDiceTargets()
-    end)
-    overlay.NameInput = nameInput
-
-local contentWidth = CANVAS_OBJECT_PANEL_WIDTH - 54
-local buttonWidth = 130
-
-local function CenterButton(button, anchor, yOffset, width, height)
-    button:ClearAllPoints()
-    button:SetSize(width or buttonWidth, height or 28)
-    button:SetPoint("TOP", anchor, "BOTTOM", 0, yOffset)
-
-    FitPanelButtonLabel(button)
-end
-
-local metricRows = {}
-
-local function createMetricEditorRow(label, bar, anchor)
-    local row = CreateFrame("Frame", nil, editContent)
-    row:SetSize(contentWidth, 24)
-    row:SetPoint("TOP", anchor, "BOTTOM", 0, -8)
-
-    local rowLabel = CreateLabel(row, label)
-    rowLabel:SetWidth(46)
-    rowLabel:SetJustifyH("RIGHT")
-    rowLabel:SetPoint("LEFT", row, "LEFT", 0, 0)
-
-    local minus = CreateTrayButton(row, nil, "Interface\\Buttons\\UI-MinusButton-Up", "Decrease " .. label)
-    minus:SetPoint("LEFT", rowLabel, "RIGHT", 6, 0)
-
-    local plus = CreateTrayButton(row, nil, "Interface\\Buttons\\UI-PlusButton-Up", "Increase " .. label)
-    plus:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-
-    local miniBar = CreateFrame("StatusBar", nil, row, "BackdropTemplate")
-    miniBar:SetPoint("LEFT", minus, "RIGHT", 6, 0)
-    miniBar:SetPoint("RIGHT", plus, "LEFT", -6, 0)
-    miniBar:SetHeight(12)
-    miniBar:SetStatusBarTexture(bar.MetricTexture or "Interface\\Buttons\\WHITE8X8")
-    miniBar:SetStatusBarColor(1, 1, 1, 1)
-    miniBar:SetMinMaxValues(0, 100)
-    miniBar:SetValue(100)
-    miniBar:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
-    })
-    miniBar:SetBackdropColor(unpack(theme.colors.insetBg))
-    miniBar:SetBackdropBorderColor(unpack(theme.colors.insetBorder))
-    miniBar.Color = bar.Color
-    miniBar.MetricValue = bar.MetricValue
-    miniBar.MetricMax = bar.MetricMax
-    miniBar.MetricStep = bar.MetricStep
-
-    local miniText = miniBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    miniText:SetPoint("CENTER")
-    miniBar.Text = miniText
-
-    self:LinkMetricBars(bar, miniBar)
-    self:MakeCanvasMetricEditable(bar)
-    self:MakeCanvasMetricEditable(miniBar)
-
-    minus:SetScript("OnClick", function()
-        self:AdjustMetricBar(bar, -1)
-    end)
-
-    plus:SetScript("OnClick", function()
-        self:AdjustMetricBar(bar, 1)
-    end)
-
-    table.insert(metricRows, row)
-    return row
-end
-
-local hpRow = createMetricEditorRow("HP", panel.HPBar, nameInput)
-local energyRow = createMetricEditorRow("Energy", panel.EnergyBar, hpRow)
-local armorRow = createMetricEditorRow("Armor", panel.ArmorBar, energyRow)
-
-local topDivider = CreateDivider(editContent)
-topDivider:SetPoint("TOP", armorRow, "BOTTOM", 0, -12)
-topDivider:SetWidth(contentWidth)
-
-local buffLabel = CreateLabel(editContent, "Buffs")
-buffLabel:SetPoint("TOP", topDivider, "BOTTOM", 0, -12)
-buffLabel:SetWidth(contentWidth)
-buffLabel:SetJustifyH("CENTER")
-
-local buffRow = CreateFrame("Frame", nil, editContent)
-buffRow:SetSize(contentWidth, 46)
-buffRow:SetPoint("TOP", buffLabel, "BOTTOM", 0, -4)
-
-local buffStrip = CreateHorizontalIconStrip(buffRow)
-buffStrip:SetSize(210, 46)
-buffStrip.IconSize = 34
-buffStrip.HideIconBackdrop = true
-buffStrip.OwnerContext = panel
-buffStrip:SetPoint("CENTER", buffRow, "CENTER", 0, 0)
-panel.EditBuffStrip = buffStrip
-
-local buffMinus = CreateTrayButton(buffRow, nil, "Interface\\Buttons\\UI-MinusButton-Up", "Remove Buff")
-buffMinus:SetPoint("LEFT", buffRow, "LEFT", 0, 0)
-buffMinus:SetScript("OnClick", function()
-    self:SetAffectRemoveMode(buffStrip, buffMinus)
-end)
-
-local buffPlus = CreateTrayButton(buffRow, nil, "Interface\\Buttons\\UI-PlusButton-Up", "Add Buff")
-buffPlus:SetPoint("RIGHT", buffRow, "RIGHT", 0, 0)
-buffPlus:SetScript("OnClick", function()
-    self:OpenBuffDebuffPanel(panel, "buff")
-end)
-
-local debuffLabel = CreateLabel(editContent, "Debuffs")
-debuffLabel:SetPoint("TOP", buffRow, "BOTTOM", 0, -8)
-debuffLabel:SetWidth(contentWidth)
-debuffLabel:SetJustifyH("CENTER")
-
-local debuffRow = CreateFrame("Frame", nil, editContent)
-debuffRow:SetSize(contentWidth, 46)
-debuffRow:SetPoint("TOP", debuffLabel, "BOTTOM", 0, -4)
-
-local debuffStrip = CreateHorizontalIconStrip(debuffRow)
-debuffStrip:SetSize(210, 46)
-debuffStrip.IconSize = 34
-debuffStrip.HideIconBackdrop = true
-debuffStrip.OwnerContext = panel
-debuffStrip:SetPoint("CENTER", debuffRow, "CENTER", 0, 0)
-panel.EditDebuffStrip = debuffStrip
-
-local debuffMinus = CreateTrayButton(debuffRow, nil, "Interface\\Buttons\\UI-MinusButton-Up", "Remove Debuff")
-debuffMinus:SetPoint("LEFT", debuffRow, "LEFT", 0, 0)
-debuffMinus:SetScript("OnClick", function()
-    self:SetAffectRemoveMode(debuffStrip, debuffMinus)
-end)
-
-local debuffPlus = CreateTrayButton(debuffRow, nil, "Interface\\Buttons\\UI-PlusButton-Up", "Add Debuff")
-debuffPlus:SetPoint("RIGHT", debuffRow, "RIGHT", 0, 0)
-debuffPlus:SetScript("OnClick", function()
-    self:OpenBuffDebuffPanel(panel, "debuff")
-end)
-
-local buffDivider = CreateDivider(editContent)
-buffDivider:SetPoint("TOP", debuffRow, "BOTTOM", 0, -12)
-buffDivider:SetWidth(contentWidth)
-
-local doneButton = CreatePanelButton(editContent, "Done editing")
-CenterButton(doneButton, buffDivider, -12, 130, 30)
-doneButton:SetScript("OnClick", function()
-        panel.TargetName = nameInput:GetText()
-        panel.NameLabel:SetText(panel.TargetName)
-        overlay:Hide()
-        DiceSim:RefreshDiceTargets()
-        DiceSim:SaveSessionSnapshot()
-    end)
-
-    panel.EditOverlay = overlay
-    panel.EditButton:SetScript("OnClick", function()
-        if not self:CanManageTools() then
-            return
-        end
-
-        if not panel.EditOverlay then
-            self:CreateCanvasPanelEditOverlay(panel)
-        end
-
-        if self.SyncAffectEditStrips then
-            self:SyncAffectEditStrips(panel)
-        end
-        panel.EditOverlay:SetShown(not panel.EditOverlay:IsShown())
-        self:BringCanvasObjectToFront(panel)
-    end)
-
-    return overlay
+    return nil
 end
 
 function DiceSim:CreateCanvasPanel(panelType)
@@ -853,6 +594,14 @@ function DiceSim:CreateCanvasPanel(panelType)
     panel.NumberLabel = numberLabel
 
     local deleteButton = CreateTrayButton(panel, nil, self.Theme.textures.remove, "Remove")
+    deleteButton.IsAssetButton = true
+    if panelType == "Enemy" or panelType == "Neutral" or panelType == "Friendly" then
+        self:ApplyTextureOrAtlas(deleteButton.Icon, "GM-raidMarker-remove", false)
+        deleteButton.Icon:SetAlpha(1)
+        for _, symbolLine in ipairs(deleteButton.SymbolLines or {}) do
+            symbolLine:Hide()
+        end
+    end
     deleteButton:SetSize(30, 30)
     deleteButton.IconSize = 25
     deleteButton.Icon:SetSize(25, 25)
@@ -867,10 +616,6 @@ function DiceSim:CreateCanvasPanel(panelType)
     panel.DeleteButton = deleteButton
     deleteButton:SetShown(self:CanDeleteCanvasObjects())
 
-    local editButton = CreateEditButton(panel, nil)
-    editButton:SetPoint("TOPRIGHT", deleteButton, "TOPLEFT", -3, 0)
-    panel.EditButton = editButton
-
     local actionButton = CreateTrayButton(panel, nil, self.Theme.textures.actionDice, "Actions")
     actionButton:SetSize(self.Theme.sizes.smallIconButton, self.Theme.sizes.smallIconButton)
     actionButton.IconSize = self.Theme.sizes.smallIcon
@@ -881,7 +626,7 @@ function DiceSim:CreateCanvasPanel(panelType)
         pressed = self.Theme.textures.actionDiceHover,
         disabled = self.Theme.textures.actionDice,
     }
-    actionButton:SetPoint("TOPRIGHT", editButton, "TOPLEFT", -3, 0)
+    actionButton:SetPoint("TOPRIGHT", deleteButton, "TOPLEFT", -3, 0)
     actionButton:SetScript("OnClick", function()
         self:ToggleCanvasPanelActionPanel(panel)
     end)
@@ -912,6 +657,49 @@ function DiceSim:CreateCanvasPanel(panelType)
     name:SetText(targetName)
     panel.NameLabel = name
     panel.Portrait = portrait
+
+    local portraitEditButton = CreateFrame("Button", nil, panel)
+    portraitEditButton:SetSize(58, 58)
+    portraitEditButton:SetPoint("CENTER", portrait, "CENTER")
+    portraitEditButton:Hide()
+    local portraitRing = portraitEditButton:CreateTexture(nil, "OVERLAY")
+    portraitRing:SetAllPoints()
+    self:ApplyTextureOrAtlas(portraitRing, "Artifacts-PerkRing-Final")
+    local portraitHover = portraitEditButton:CreateTexture(nil, "HIGHLIGHT")
+    portraitHover:SetAllPoints()
+    self:ApplyTextureOrAtlas(portraitHover, "Artifacts-PerkRing-Final")
+    portraitHover:SetBlendMode("ADD")
+    portraitHover:SetVertexColor(1, 0.74, 0.22, 0.9)
+    portraitEditButton:SetHighlightTexture(portraitHover, "ADD")
+    portraitEditButton:SetScript("OnClick", function()
+        self:OpenPortraitPicker(function(path)
+            portrait:SetTexture(path)
+            self:ScheduleSessionSnapshot()
+        end, portrait:GetTexture())
+    end)
+    panel.PortraitEditButton = portraitEditButton
+
+    local nameInput = CreateTextInputBox(panel, 210, 24, 40, false)
+    nameInput:SetPoint("CENTER", name, "CENTER", 0, 0)
+    nameInput:SetJustifyH("CENTER")
+    nameInput:SetText(targetName)
+    nameInput:Hide()
+    local function commitTargetName()
+        if not self:CanManageTools() then
+            return
+        end
+        local updatedName = nameInput:GetText() or ""
+        panel.TargetName = updatedName
+        name:SetText(updatedName)
+        self:RefreshDiceTargets()
+        self:SaveSessionSnapshot()
+    end
+    nameInput:SetScript("OnEnterPressed", function(input)
+        commitTargetName()
+        input:ClearFocus()
+    end)
+    nameInput:SetScript("OnEditFocusLost", commitTargetName)
+    panel.NameInput = nameInput
 
     local divider = CreateDivider(panel)
     divider:SetPoint("TOP", name, "BOTTOM", 0, -10)
@@ -947,6 +735,26 @@ function DiceSim:CreateCanvasPanel(panelType)
     local armorLabel, armorBar = CreateCenteredMetric("Armor", energyBar, { r = 0.18, g = 0.45, b = 0.95 }, defaultArmor, defaultArmorMax)
     panel.ArmorBar = armorBar
 
+    local adminControls = { portraitEditButton, nameInput }
+    for _, metric in ipairs({ { "HP", hpBar }, { "Energy", energyBar }, { "Armor", armorBar } }) do
+        local minus = CreateTrayButton(panel, nil, "Interface\\Buttons\\UI-MinusButton-Up", "Decrease " .. metric[1])
+        minus:SetSize(26, 26)
+        minus:SetIconSize(18)
+        minus:SetPoint("CENTER", metric[2], "LEFT", -18, 0)
+        minus:SetScript("OnClick", function()
+            self:AdjustMetricBar(metric[2], -1)
+        end)
+        local plus = CreateTrayButton(panel, nil, "Interface\\Buttons\\UI-PlusButton-Up", "Increase " .. metric[1])
+        plus:SetSize(26, 26)
+        plus:SetIconSize(18)
+        plus:SetPoint("CENTER", metric[2], "RIGHT", 18, 0)
+        plus:SetScript("OnClick", function()
+            self:AdjustMetricBar(metric[2], 1)
+        end)
+        table.insert(adminControls, minus)
+        table.insert(adminControls, plus)
+    end
+
     local lowerDivider = CreateDivider(panel)
     lowerDivider:SetPoint("TOP", armorBar, "BOTTOM", 0, -12)
     lowerDivider:SetWidth(contentWidth)
@@ -963,6 +771,19 @@ function DiceSim:CreateCanvasPanel(panelType)
     buffStrip.IconSize = iconSize
     buffStrip.OwnerContext = panel
     panel.BuffStrip = buffStrip
+    panel.EditBuffStrip = buffStrip
+    local buffRemove = CreateTrayButton(panel, nil, "Interface\\Buttons\\UI-MinusButton-Up", "Remove Buff")
+    buffRemove:SetPoint("RIGHT", buffStrip, "LEFT", -2, 0)
+    buffRemove:SetScript("OnClick", function()
+        self:SetAffectRemoveMode(buffStrip, buffRemove)
+    end)
+    local buffAdd = CreateTrayButton(panel, nil, "Interface\\Buttons\\UI-PlusButton-Up", "Add Buff")
+    buffAdd:SetPoint("LEFT", buffStrip, "RIGHT", 2, 0)
+    buffAdd:SetScript("OnClick", function()
+        self:OpenBuffDebuffPanel(panel, "buff")
+    end)
+    table.insert(adminControls, buffRemove)
+    table.insert(adminControls, buffAdd)
 
     local debuffLabel = CreateLabel(panel, "Debuffs")
     debuffLabel:SetPoint("TOP", buffStrip, "BOTTOM", 0, -10)
@@ -976,25 +797,48 @@ function DiceSim:CreateCanvasPanel(panelType)
     debuffStrip.IconSize = iconSize
     debuffStrip.OwnerContext = panel
     panel.DebuffStrip = debuffStrip
+    panel.EditDebuffStrip = debuffStrip
+    local debuffRemove = CreateTrayButton(panel, nil, "Interface\\Buttons\\UI-MinusButton-Up", "Remove Debuff")
+    debuffRemove:SetPoint("RIGHT", debuffStrip, "LEFT", -2, 0)
+    debuffRemove:SetScript("OnClick", function()
+        self:SetAffectRemoveMode(debuffStrip, debuffRemove)
+    end)
+    local debuffAdd = CreateTrayButton(panel, nil, "Interface\\Buttons\\UI-PlusButton-Up", "Add Debuff")
+    debuffAdd:SetPoint("LEFT", debuffStrip, "RIGHT", 2, 0)
+    debuffAdd:SetScript("OnClick", function()
+        self:OpenBuffDebuffPanel(panel, "debuff")
+    end)
+    table.insert(adminControls, debuffRemove)
+    table.insert(adminControls, debuffAdd)
+
+    -- Leave room for the inline add/remove controls at each strip's edges.
+    buffStrip:SetWidth(200)
+    debuffStrip:SetWidth(200)
+    panel.AdminControls = adminControls
+    function panel:SetAdminControlsShown(shown)
+        for _, control in ipairs(self.AdminControls or {}) do
+            control:SetShown(shown)
+        end
+        self.NameLabel:SetShown(not shown)
+        for _, bar in ipairs({ self.HPBar, self.EnergyBar, self.ArmorBar }) do
+            if bar then
+                bar:EnableMouse(shown)
+            end
+        end
+        if not shown then
+            if DiceSim.ActiveAffectRemoveStrip == self.BuffStrip or DiceSim.ActiveAffectRemoveStrip == self.DebuffStrip then
+                DiceSim:SetAffectRemoveMode(DiceSim.ActiveAffectRemoveStrip, nil)
+            end
+            if self.NameInput then
+                self.NameInput:Hide()
+                self.NameInput:ClearFocus()
+            end
+        end
+    end
+    panel:SetAdminControlsShown(self:CanManageTools())
 
     MakeCanvasObjectDraggable(self, panel)
     self:BringCanvasObjectToFront(panel)
-    panel.EditButton:SetScript("OnClick", function()
-        if not self:CanManageTools() then
-            return
-        end
-
-        if not panel.EditOverlay then
-            self:CreateCanvasPanelEditOverlay(panel)
-        end
-
-        if self.SyncAffectEditStrips then
-            self:SyncAffectEditStrips(panel)
-        end
-        panel.EditOverlay:SetShown(not panel.EditOverlay:IsShown())
-        self:BringCanvasObjectToFront(panel)
-    end)
-
     local x, y = self:GetCanvasCenterPosition(panel:GetWidth(), panel:GetHeight())
     self:SetCanvasObjectPosition(panel, x, y)
     self:BringCanvasObjectToFront(panel)

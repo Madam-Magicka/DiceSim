@@ -140,7 +140,11 @@ function DiceSim:RefreshPermissions()
             end
 
             if object.EditButton then
-                object.EditButton:SetShown(self:CanManageTools())
+                object.EditButton:Hide()
+            end
+
+            if object.SetAdminControlsShown then
+                object:SetAdminControlsShown(self:CanManageTools())
             end
 
             if object.ActionButton then
@@ -151,5 +155,9 @@ function DiceSim:RefreshPermissions()
 
     if self.RefreshRoundsTracker then
         self:RefreshRoundsTracker()
+    end
+
+    if self.RefreshProgressTracker then
+        self:RefreshProgressTracker()
     end
 end

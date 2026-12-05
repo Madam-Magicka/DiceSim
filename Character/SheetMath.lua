@@ -113,7 +113,7 @@ end
 function DiceSim:GetSheetData()
     local data = {
         characterName = self.SheetPanel.CharacterNameInput and self.SheetPanel.CharacterNameInput:GetText() or "",
-        className = self.SheetPanel.ClassInput and self.SheetPanel.ClassInput:GetText() or "",
+        className = self.SheetPanel.ClassDropdown and self.SheetPanel.ClassDropdown.Value or "",
         biography = self.SheetPanel.BiographyInput and self.SheetPanel.BiographyInput:GetText() or "",
         portraitRing = self.GetSheetPortraitRing and self:GetSheetPortraitRing() or "hud-PlayerFrame-portraitring-large",
         metrics = {
@@ -151,8 +151,12 @@ function DiceSim:ApplySheetData(data)
         self.SheetPanel.CharacterNameInput:SetText(data.characterName or "")
     end
 
-    if self.SheetPanel.ClassInput then
-        self.SheetPanel.ClassInput:SetText(data.className or "")
+    if self.SheetPanel.ClassDropdown then
+        if self.SetSheetClass then
+            self:SetSheetClass(data.className or "")
+        else
+            self.SheetPanel.ClassDropdown.Value = data.className or nil
+        end
     end
 
     if self.SheetPanel.BiographyInput then

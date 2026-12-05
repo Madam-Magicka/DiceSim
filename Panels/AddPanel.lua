@@ -114,5 +114,13 @@ function DiceSim:CreateAddPanel(parent, anchor)
     panel.BackgroundDropdown = backgrounds
 
     self.AddPanel = panel
+    panel.LayoutContent = function()
+        local viewportWidth = math.max(188, scrollFrame:GetWidth() or 188)
+        local viewportHeight = math.max(430, scrollFrame:GetHeight() or 430)
+        content:ClearAllPoints()
+        content:SetPoint("TOP", scrollFrame, "TOP", 0, -math.max(0, (viewportHeight - 430) / 2))
+        content:SetSize(viewportWidth, viewportHeight)
+    end
+    panel:LayoutContent()
     return panel
 end

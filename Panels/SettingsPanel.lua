@@ -113,6 +113,7 @@ function DiceSim:ApplyFontScale()
         self.TutorialTour,
         self.SettingsPanel,
         self.RoundsTracker,
+        self.ProgressTracker,
         self.DropdownMenu,
         self.DMRosterMenu,
     }) do
@@ -189,6 +190,8 @@ local function CreateSettingsSlider(panel, name, labelText, yOffset, minValue, m
     end)
 
     slider.ValueText = valueText
+    slider.Label = label
+    slider.LayoutYOffset = yOffset
     return slider
 end
 
@@ -241,6 +244,7 @@ function DiceSim:CreateSettingsPanel(parent, anchor)
     local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge")
     title:SetPoint("TOP", panel, "TOP", 0, -20)
     title:SetText("Settings")
+    panel.Title = title
 
     panel.FontScaleSlider = CreateSettingsSlider(
         panel,
@@ -280,6 +284,22 @@ function DiceSim:CreateSettingsPanel(parent, anchor)
     panel.ResetButton = resetButton
 
     self.SettingsPanel = panel
+    panel.LayoutContent = function(_, height)
+        local verticalShift = math.max(0, ((height or panel:GetHeight()) - 250) / 2)
+        title:ClearAllPoints()
+        title:SetPoint("TOP", panel, "TOP", 0, -20 - verticalShift)
+        for _, slider in ipairs({ panel.FontScaleSlider, panel.WindowScaleSlider }) do
+            local yOffset = slider.LayoutYOffset - verticalShift
+            slider.Label:ClearAllPoints()
+            slider.Label:SetPoint("TOPLEFT", panel, "TOPLEFT", 22, yOffset)
+            slider.ValueText:ClearAllPoints()
+            slider.ValueText:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -22, yOffset)
+            slider:ClearAllPoints()
+            slider:SetPoint("TOPLEFT", panel, "TOPLEFT", 28, yOffset - 28)
+            slider:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -28, yOffset - 28)
+        end
+    end
+    panel:LayoutContent(nil, panel:GetHeight())
     panel:Hide()
     self:RefreshSettingsPanel()
     return panel

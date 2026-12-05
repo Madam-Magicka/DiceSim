@@ -137,7 +137,56 @@ DiceSim.PORTRAIT_RING_OPTIONS = {
     { label = "Shadow", value = "Relic-Shadow-TraitGlow" },
     { label = "Water", value = "Relic-Water-TraitGlow" },
     { label = "Fire", value = "Relic-Fire-TraitGlow" },
+    { label = "Deathbringer", value = "talents-heroclass-deathknight-deathbringer" },
+    { label = "Wildstalker", value = "talents-heroclass-druid-wildstalker" },
+    { label = "Fel-Scarred", value = "talents-heroclass-demonhunter-felscarred" },
+    { label = "Pack Leader", value = "talents-heroclass-hunter-packleader" },
+    { label = "Conduit of the Celestials", value = "talents-heroclass-monk-conduitofthecelestials" },
+    { label = "Templar", value = "talents-heroclass-paladin-templar" },
+    { label = "Fatebound", value = "talents-heroclass-rogue-fatebound" },
+    { label = "Trickster", value = "talents-heroclass-rogue-trickster" },
+    { label = "Farseer", value = "talents-heroclass-shaman-farseer" },
+    { label = "Stormbringer", value = "talents-heroclass-shaman-stormbringer" },
+    { label = "Rider of the Apocalypse", value = "talents-heroclass-deathknight-rideroftheapocalypse" },
+    { label = "Fel-Scarred II", value = "talents-heroclass-demonhunter-felscarred2" },
+    { label = "Chronowarden", value = "talents-heroclass-evoker-chronowarden" },
+    { label = "Sentinel", value = "talents-heroclass-hunter-sentinel" },
+    { label = "Master of Harmony", value = "talents-heroclass-monk-masterofharmony" },
+    { label = "Archon", value = "talents-heroclass-priest-archon" },
+    { label = "Totemic", value = "talents-heroclass-shaman-totemic" },
+    { label = "Colossus", value = "talents-heroclass-warrior-colossus" },
+    { label = "Mountain Thane", value = "talents-heroclass-warrior-mountainthane" },
+    { label = "Slayer", value = "talents-heroclass-warrior-slayer" },
+    { label = "San'layn", value = "talents-heroclass-deathknight-sanlayn" },
+    { label = "Druid of the Claw", value = "talents-heroclass-druid-druidoftheclaw" },
+    { label = "Flameshaper", value = "talents-heroclass-evoker-flameshaper" },
+    { label = "Frostfire", value = "talents-heroclass-mage-frostfire" },
+    { label = "Shado-Pan", value = "talents-heroclass-monk-shadopan" },
+    { label = "Oracle", value = "talents-heroclass-priest-oracle" },
+    { label = "Diabolist", value = "talents-heroclass-warlock-diabolist" },
+    { label = "Aldrachi Reaver", value = "talents-heroclass-demonhunter-aldrachireaver" },
+    { label = "Scalecommander", value = "talents-heroclass-evoker-scalecommander" },
+    { label = "Elune's Chosen", value = "talents-heroclass-druid-eluneschosen" },
+    { label = "Spellslinger", value = "talents-heroclass-mage-spellslinger" },
+    { label = "Herald of the Sun", value = "talents-heroclass-paladin-heraldofthesun" },
+    { label = "Voidweaver", value = "talents-heroclass-priest-voidweaver" },
+    { label = "Hellcaller", value = "talents-heroclass-warlock-hellcaller" },
+    { label = "Annihilator", value = "talents-heroclass-demonhunter-annihilator" },
+    { label = "Keeper of the Grove", value = "talents-heroclass-druid-keeperofthegrove" },
+    { label = "Dark Ranger", value = "talents-heroclass-hunter-darkranger" },
+    { label = "Sunfury", value = "talents-heroclass-mage-sunfury" },
+    { label = "Lightsmith", value = "talents-heroclass-paladin-lightsmith" },
+    { label = "Deathstalker", value = "talents-heroclass-rogue-deathstalker" },
+    { label = "Soul Harvester", value = "talents-heroclass-warlock-soulharvester" },
 }
+
+DiceSim.CLASS_OPTIONS = {}
+for classID = 1, 13 do
+    local className, classFile = GetClassInfo(classID)
+    if className and classFile then
+        table.insert(DiceSim.CLASS_OPTIONS, { label = className, value = classFile })
+    end
+end
 
 DiceSim.CANVAS_BACKGROUND_OPTIONS = {
     { label = "Default", value = "default" },
@@ -179,4 +228,5 @@ DICE_OPTIONS = DiceSim.DICE_OPTIONS
 EFFECT_DICE_OPTIONS = DiceSim.EFFECT_DICE_OPTIONS
 FALLBACK_AFFECT_ICON_OPTIONS = DiceSim.FALLBACK_AFFECT_ICON_OPTIONS
 PORTRAIT_RING_OPTIONS = DiceSim.PORTRAIT_RING_OPTIONS
+CLASS_OPTIONS = DiceSim.CLASS_OPTIONS
 CANVAS_BACKGROUND_OPTIONS = DiceSim.CANVAS_BACKGROUND_OPTIONS

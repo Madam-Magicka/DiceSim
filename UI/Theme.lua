@@ -44,6 +44,18 @@ DiceSim.Theme = {
         genericPanelBg = "gearUpdate-BG",
         sheetPanelBg = "tradeskill-background-recipe",
         tooltipBorder = "Interface\\Tooltips\\UI-Tooltip-Border",
+        nineSlice = {
+            top = "_Tooltip-Azerite-NineSlice-EdgeTop",
+            right = "!Tooltip-Azerite-NineSlice-EdgeRight",
+            bottom = "_Tooltip-Azerite-NineSlice-EdgeBottom",
+            left = "!Tooltip-Azerite-NineSlice-EdgeLeft",
+            topLeft = "Tooltip-Azerite-NineSlice-CornerTopLeft",
+            topRight = "Tooltip-Azerite-NineSlice-CornerTopRight",
+            bottomLeft = "Tooltip-Azerite-NineSlice-CornerBottomLeft",
+            bottomRight = "Tooltip-Azerite-NineSlice-CornerBottomRight",
+            topper = "AzeriteTooltip-Topper",
+            footer = "AzeriteTooltip-Bottom",
+        },
         logoRing = "talents-heroclass-ring-selectionpane-yellow",
         scrollbarThumb = "Minimal_Scrollbar_Thumb",
         scrollbarThumbFallback = "minimal-scrollbar-small-thumb-middle-over",
@@ -84,12 +96,16 @@ DiceSim.Theme = {
         resizeGrip = "UI-HUD-UnitFrame-Player-PortraitOn-CornerEmbellishment",
         sessionStatusDot = "LevelUp-Dot-Green",
         info = "Interface\\Common\\help-i",
-        settings = "common-dropdown-a-button-settings-shadowless",
+        settings = "uitools-icon-settings",
         settingsDisabled = "common-dropdown-a-button-settings-disabled-shadowless",
         settingsOpen = "common-dropdown-a-button-settings-open-shadowless",
         settingsPressedHover = "common-dropdown-a-button-settings-pressedhover-shadowless",
         settingsHover = "common-dropdown-a-button-settings-hover-shadowless",
         settingsPressed = "common-dropdown-a-button-settings-pressed-shadowless",
+        toolSettings = "uitools-icon-settings",
+        toolClose = "uitools-icon-close",
+        toolCollapseWindow = "uitools-icon-collapse-window",
+        toolExternalWindow = "uitools-icon-external-window",
         raidAnnounce = "voicechat-icon-speaker",
         roster = "squad_size_trios",
         promote = "plunderstorm-glues-icon-leader",
@@ -105,7 +121,7 @@ DiceSim.Theme = {
         minus = "glues-characterSelect-icon-minus",
         minusDisabled = "glues-characterSelect-icon-minus-disabled",
         minusHover = "glues-characterSelect-icon-minus-hover",
-        divider = "UI-Journeys-Renown-divider",
+        divider = "playerchoice-gold-divider",
         output = "Interface\\AddOns\\DiceSim\\Interface\\Common\\house-list-container-open.blp",
     },
 }
@@ -150,6 +166,75 @@ function DiceSim:ApplyTextureOrAtlas(texture, source, useAtlasSize)
     end
 
     return false
+end
+
+-- Build a resizable border from WoW atlas regions. Corner textures retain their
+-- atlas dimensions; the edges stretch to fill the space between them.
+function DiceSim:CreateNineSliceBorder(parent, layer)
+    local atlases = self.Theme.textures.nineSlice
+    local border = CreateFrame("Frame", nil, parent)
+    border:SetAllPoints(parent)
+    border:SetFrameLevel(parent:GetFrameLevel() + 1)
+    border:EnableMouse(false)
+
+    local function makePiece(key, point, relativePoint, x, y, width, height)
+        local texture = border:CreateTexture(nil, layer or "BORDER")
+        if point then
+            texture:SetPoint(point, border, relativePoint, x or 0, y or 0)
+        end
+        self:ApplyTextureOrAtlas(texture, atlases[key], true)
+        if width then
+            texture:SetWidth(width)
+        end
+        if height then
+            texture:SetHeight(height)
+        end
+        if rotation then
+            texture:SetRotation(rotation)
+        end
+        return texture
+    end
+
+    local tl = makePiece("topLeft", "TOPLEFT", "TOPLEFT")
+    local tr = makePiece("topRight", "TOPRIGHT", "TOPRIGHT")
+    local bl = makePiece("bottomLeft", "BOTTOMLEFT", "BOTTOMLEFT")
+    local br = makePiece("bottomRight", "BOTTOMRIGHT", "BOTTOMRIGHT")
+
+    local top = makePiece("top")
+    local edgeThickness = top:GetHeight()
+    local edgeOverlap = 10
+    top:SetPoint("TOPLEFT", tl, "TOPRIGHT", -edgeOverlap, 0)
+    top:SetPoint("TOPRIGHT", tr, "TOPLEFT", edgeOverlap, 0)
+    top:SetHeight(edgeThickness)
+
+    local bottom = makePiece("bottom")
+    bottom:SetPoint("BOTTOMLEFT", bl, "BOTTOMRIGHT", -edgeOverlap, 0)
+    bottom:SetPoint("BOTTOMRIGHT", br, "BOTTOMLEFT", edgeOverlap, 0)
+    bottom:SetHeight(edgeThickness)
+
+    local left = makePiece("left")
+    left:SetPoint("TOPLEFT", tl, "BOTTOMLEFT", 0, edgeOverlap)
+    left:SetPoint("BOTTOMLEFT", bl, "TOPLEFT", 0, -edgeOverlap)
+    local right = makePiece("right")
+    right:SetPoint("TOPRIGHT", tr, "BOTTOMRIGHT", 0, edgeOverlap)
+    right:SetPoint("BOTTOMRIGHT", br, "TOPRIGHT", 0, -edgeOverlap)
+
+    local ornamentLayer = CreateFrame("Frame", nil, parent)
+    ornamentLayer:SetAllPoints(parent)
+    ornamentLayer:SetFrameLevel(parent:GetFrameLevel() + 100)
+    ornamentLayer:EnableMouse(false)
+    local topper = ornamentLayer:CreateTexture(nil, "OVERLAY")
+    topper:SetPoint("TOP", ornamentLayer, "TOP", 0, 8)
+    self:ApplyTextureOrAtlas(topper, atlases.topper, true)
+    local footer = ornamentLayer:CreateTexture(nil, "OVERLAY")
+    footer:SetPoint("BOTTOM", ornamentLayer, "BOTTOM")
+    self:ApplyTextureOrAtlas(footer, atlases.footer, true)
+
+    border.Corners = { tl, tr, bl, br }
+    border.Edges = { top, right, bottom, left }
+    border.Ornaments = { topper, footer }
+    border.OrnamentLayer = ornamentLayer
+    return border
 end
 
 function DiceSim:ApplyBackdrop(frame, bgColor, borderColor, edgeSize, insets)

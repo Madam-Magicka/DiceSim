@@ -62,6 +62,12 @@ function DiceSim:ConfigureAffectIcon(icon, strip)
         if icon.Texture then
             icon.Texture:SetSize(strip.IconSize - 4, strip.IconSize - 4)
         end
+        if icon.PortraitRing then
+            icon.PortraitRing:SetSize(strip.IconSize + 4, strip.IconSize + 4)
+        end
+        if icon.PortraitRingHover then
+            icon.PortraitRingHover:SetSize(strip.IconSize + 8, strip.IconSize + 8)
+        end
     end
     if strip.HideIconBackdrop then
         if icon.SetBackdrop then
@@ -69,6 +75,15 @@ function DiceSim:ConfigureAffectIcon(icon, strip)
         end
     end
     icon:SetScript("OnEnter", function(self)
+        if self.ShadowTexture then
+            DiceSim:ApplyTextureOrAtlas(self.ShadowTexture, (self.AffectData and self.AffectData.icon) or self.Texture:GetTexture())
+            self.ShadowTexture:SetTexCoord(self.Texture:GetTexCoord())
+            self.ShadowTexture:SetSize(self.Texture:GetWidth(), self.Texture:GetHeight())
+            self.ShadowTexture:SetAlpha(0.8)
+        end
+        if self.PortraitRingHover then
+            self.PortraitRingHover:SetAlpha(0.85)
+        end
         if not self.AffectStrip.HideIconBackdrop then
             if self.AffectStrip.RemoveMode then
                 self:SetBackdropBorderColor(unpack(DiceSim.Theme.colors.danger))
@@ -91,6 +106,12 @@ function DiceSim:ConfigureAffectIcon(icon, strip)
         end
     end)
     icon:SetScript("OnLeave", function(self)
+        if self.ShadowTexture then
+            self.ShadowTexture:SetAlpha(0)
+        end
+        if self.PortraitRingHover then
+            self.PortraitRingHover:SetAlpha(0)
+        end
         if not self.AffectStrip.HideIconBackdrop then
             self:SetBackdropBorderColor(unpack(DiceSim.Theme.colors.controlBorder))
         end
@@ -126,7 +147,7 @@ function DiceSim:AddAffectIcon(strip, data)
     local icon = CreatePlaceholderIcon(strip.Content, #strip.Icons + 1)
     icon.AffectData = data or {}
     if data and data.icon then
-        icon.Texture:SetTexture(data.icon)
+        self:ApplyTextureOrAtlas(icon.Texture, data.icon)
     end
     self:ConfigureAffectIcon(icon, strip)
     self:RefreshAffectStrip(strip)

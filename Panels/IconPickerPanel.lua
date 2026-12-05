@@ -162,7 +162,9 @@ function DiceSim:CreateIconPickerPanel(parent)
                 local row = math.floor(absoluteIndex / COLUMN_COUNT)
 
                 button:ClearAllPoints()
-                button:SetPoint("TOPLEFT", self.Content, "TOPLEFT", column * rowHeight, -(row * rowHeight))
+                local gridWidth = COLUMN_COUNT * rowHeight
+                local left = math.max(0, ((self.Content:GetWidth() or gridWidth) - gridWidth) / 2)
+                button:SetPoint("TOPLEFT", self.Content, "TOPLEFT", left + (column * rowHeight), -(row * rowHeight))
                 button.IconPath = option.icon or option.value
                 button.IconLabel = option.label
                 DiceSim:ApplyTextureOrAtlas(button.Icon, button.IconPath)
@@ -188,6 +190,15 @@ function DiceSim:CreateIconPickerPanel(parent)
     scrollFrame:HookScript("OnVerticalScroll", function()
         panel:RefreshVisibleIcons()
     end)
+
+    panel.LayoutContent = function()
+        local gridWidth = (ICON_SIZE + ICON_GAP) * COLUMN_COUNT
+        local contentWidth = math.max(gridWidth, scrollFrame:GetWidth() or gridWidth)
+        content:SetWidth(contentWidth)
+        status:SetWidth(contentWidth)
+        panel:RefreshVisibleIcons()
+    end
+    panel:LayoutContent()
 
     panel:SetScript("OnShow", function(self)
         self.IconOptions = DiceSim:GetMacroIconList()

@@ -88,4 +88,5 @@ function DiceSim:RollDice()
     end
 
     self:RecordRoll(table.concat(lines, "\n"), true)
+    return roll
 end

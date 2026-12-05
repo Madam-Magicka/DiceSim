@@ -293,7 +293,26 @@ local function GetTrayButtonSymbol(icon, tooltip)
         return "expand"
     end
 
+    if tooltip == "Settings" then
+        return "gear"
+    end
+
     return GetModernButtonSymbol(icon)
+end
+
+local function GetAzeriteControlAtlas(theme, tooltip)
+    if tooltip == "Settings" then
+        return theme.textures.toolSettings
+    end
+    if tooltip == "Exit" then
+        return theme.textures.toolClose
+    end
+    if tooltip == "Minimize" then
+        return theme.textures.toolCollapseWindow
+    end
+    if tooltip == "Expand" or tooltip == "Fit Screen" then
+        return theme.textures.toolExternalWindow
+    end
 end
 
 local function SetTrayButtonAtlasState(button, state)
@@ -305,6 +324,9 @@ local function SetTrayButtonAtlasState(button, state)
     DiceSim:ApplyTextureOrAtlas(button.Icon, atlas, false)
     button.Icon:SetVertexColor(1, 1, 1, 1)
     button.Icon:SetAlpha(1)
+    if button.SyncIconHover then
+        button:SyncIconHover()
+    end
     return true
 end
 
@@ -321,6 +343,9 @@ GetModernButtonSymbol = function(icon)
 end
 
 local function SetTrayButtonIconColor(button, r, g, b, a)
+    if button.AzeriteControl then
+        return
+    end
     if button.SymbolLines then
         for _, line in ipairs(button.SymbolLines) do
             line:SetVertexColor(r, g, b, a)
@@ -331,6 +356,99 @@ local function SetTrayButtonIconColor(button, r, g, b, a)
     if button.Icon then
         button.Icon:SetVertexColor(r, g, b, a)
     end
+end
+
+local AZERITE_BUTTON_COLORS = {
+    blue = { 0.08, 0.36, 0.62, 1 },
+    gold = { 0.94, 0.66, 0.22, 1 },
+    white = { 1.00, 0.97, 0.84, 1 },
+    edge = { 0.62, 0.42, 0.17, 0.78 },
+}
+
+function DiceSim:SkinAzeriteControl(button)
+    if not button or button.AzeriteControl then
+        return
+    end
+
+    button.AzeriteControl = true
+    local top = button:CreateTexture(nil, "BORDER")
+    top:SetPoint("TOPLEFT", button, "TOPLEFT", 2, -1)
+    top:SetPoint("TOPRIGHT", button, "TOPRIGHT", -2, -1)
+    top:SetHeight(1)
+    top:SetColorTexture(1.00, 0.94, 0.72, 0.62)
+    local bottom = button:CreateTexture(nil, "BORDER")
+    bottom:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 2, 1)
+    bottom:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -2, 1)
+    bottom:SetHeight(1)
+    bottom:SetColorTexture(0.35, 0.20, 0.08, 0.9)
+    local leftEdge = button:CreateTexture(nil, "BORDER")
+    leftEdge:SetPoint("TOPLEFT", button, "TOPLEFT", 1, -3)
+    leftEdge:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 1, 3)
+    leftEdge:SetWidth(1)
+    leftEdge:SetColorTexture(unpack(AZERITE_BUTTON_COLORS.edge))
+    local rightEdge = button:CreateTexture(nil, "BORDER")
+    rightEdge:SetPoint("TOPRIGHT", button, "TOPRIGHT", -1, -3)
+    rightEdge:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 3)
+    rightEdge:SetWidth(1)
+    rightEdge:SetColorTexture(unpack(AZERITE_BUTTON_COLORS.edge))
+    button.AzeriteBorder = { top, bottom, leftEdge, rightEdge }
+end
+
+function DiceSim:SetAzeriteControlState(button, state)
+    if not button or not button.AzeriteControl then
+        return
+    end
+    for _, pulse in ipairs(button.AzeriteGoldPulses or {}) do
+        if state == "hover" then
+            if not pulse:IsPlaying() then
+                pulse:Play()
+            end
+        else
+            pulse:Stop()
+        end
+    end
+    for _, glow in ipairs(button.SymbolGlows or {}) do
+        glow:SetAlpha(state == "pressed" and 0.82 or 0)
+    end
+end
+
+local LayoutTrayButtonIcon
+
+local function ApplyAzeriteAtlasGradientIcon(button, atlas)
+    button.IconAtlas = atlas
+    button.Icon:SetAlpha(0)
+    button.AzeriteGradientSlices = {}
+
+    for index = 1, 3 do
+        local texture = button:CreateTexture(nil, "ARTWORK")
+        DiceSim:ApplyTextureOrAtlas(texture, atlas, false)
+        local ulx, uly, llx, lly, urx, ury, lrx, lry = texture:GetTexCoord()
+        local x0, x1 = (index - 1) / 3, index / 3
+        local function mix(a, b, amount)
+            return a + ((b - a) * amount)
+        end
+        texture:SetTexCoord(
+            mix(ulx, urx, x0), mix(uly, ury, x0),
+            mix(llx, lrx, x0), mix(lly, lry, x0),
+            mix(ulx, urx, x1), mix(uly, ury, x1),
+            mix(llx, lrx, x1), mix(lly, lry, x1)
+        )
+        local fromColor, toColor
+        if index == 1 then
+            fromColor, toColor = AZERITE_BUTTON_COLORS.blue, AZERITE_BUTTON_COLORS.gold
+        elseif index == 2 then
+            fromColor, toColor = AZERITE_BUTTON_COLORS.gold, { 0.98, 0.87, 0.62, 1 }
+        else
+            fromColor, toColor = { 0.98, 0.87, 0.62, 1 }, AZERITE_BUTTON_COLORS.white
+        end
+        texture:SetGradient("HORIZONTAL", CreateColor(unpack(fromColor)), CreateColor(unpack(toColor)))
+        table.insert(button.AzeriteGradientSlices, texture)
+    end
+    LayoutTrayButtonIcon(button)
+end
+
+function DiceSim:ApplyAzeriteAtlasGradientIcon(button, atlas)
+    return ApplyAzeriteAtlasGradientIcon(button, atlas)
 end
 
 local function GetTrayButtonOffset(button)
@@ -350,55 +468,93 @@ local function GetTrayButtonOffset(button)
     return offsetX, offsetY
 end
 
-local function LayoutTrayButtonIcon(button, offsetX, offsetY)
+local function LayoutSymbolLine(button, line, width, height, x, y, rotation)
+    if not line then
+        return
+    end
+    line:ClearAllPoints()
+    line:SetPoint("CENTER", button, "CENTER", x, y)
+    line:SetSize(width, height)
+    line:SetRotation(rotation or 0)
+    line.AzeriteRotation = rotation or 0
+end
+
+local function SyncAzeriteSymbolGlows(button)
+    for _, line in ipairs(button.SymbolLines or {}) do
+        local glow = line.AzeriteGlow
+        if glow then
+            glow:ClearAllPoints()
+            glow:SetPoint("CENTER", line, "CENTER")
+            glow:SetSize(line:GetSize())
+            glow:SetRotation(line.AzeriteRotation or 0)
+        end
+    end
+end
+
+LayoutTrayButtonIcon = function(button, offsetX, offsetY)
     local baseOffsetX, baseOffsetY = GetTrayButtonOffset(button)
     offsetX = (offsetX or 0) + baseOffsetX
     offsetY = (offsetY or 0) + baseOffsetY
+
+    if button.AzeriteGradientSlices then
+        local size = button.IconSize or DiceSim.Theme.sizes.icon
+        local width = size / 3
+        for index, slice in ipairs(button.AzeriteGradientSlices) do
+            local x = offsetX - (size / 2) + ((index - 1) * width)
+            slice:ClearAllPoints()
+            slice:SetPoint("TOPLEFT", button, "CENTER", x, offsetY + (size / 2))
+            slice:SetPoint("BOTTOMLEFT", button, "CENTER", x, offsetY - (size / 2))
+            slice:SetWidth(index == 3 and (size - ((index - 1) * width)) or width)
+        end
+        if button.Icon then
+            button.Icon:ClearAllPoints()
+            button.Icon:SetPoint("CENTER", button, "CENTER", offsetX, offsetY)
+            button.Icon:SetSize(size, size)
+        end
+        SyncAzeriteSymbolGlows(button)
+        return
+    end
 
     if button.SymbolLines then
         local size = button.IconSize or DiceSim.Theme.sizes.icon
         local lineLength = math.max(12, math.floor(size * 0.72))
         local lineThickness = math.max(2, math.floor(size * 0.12))
 
+        if button.SymbolSegments then
+            for _, segment in ipairs(button.SymbolSegments) do
+                local x1, y1 = segment.x1 * size, segment.y1 * size
+                local x2, y2 = segment.x2 * size, segment.y2 * size
+                local dx, dy = x2 - x1, y2 - y1
+                LayoutSymbolLine(button, segment.texture, math.sqrt(dx * dx + dy * dy), math.max(1.5, size * 0.085), offsetX + (x1 + x2) / 2, offsetY + (y1 + y2) / 2, math.atan2(dy, dx))
+            end
+            SyncAzeriteSymbolGlows(button)
+            return
+        end
+
         if button.SymbolHorizontal then
-            button.SymbolHorizontal:ClearAllPoints()
-            button.SymbolHorizontal:SetPoint("CENTER", button, "CENTER", offsetX, offsetY)
-            button.SymbolHorizontal:SetSize(lineLength, lineThickness)
+            LayoutSymbolLine(button, button.SymbolHorizontal, lineLength, lineThickness, offsetX, offsetY)
         end
 
         if button.SymbolVertical then
-            button.SymbolVertical:ClearAllPoints()
-            button.SymbolVertical:SetPoint("CENTER", button, "CENTER", offsetX, offsetY)
-            button.SymbolVertical:SetSize(lineThickness, lineLength)
+            LayoutSymbolLine(button, button.SymbolVertical, lineThickness, lineLength, offsetX, offsetY)
         end
 
         if button.SymbolSlashA then
-            button.SymbolSlashA:ClearAllPoints()
-            button.SymbolSlashA:SetPoint("CENTER", button, "CENTER", offsetX, offsetY)
-            button.SymbolSlashA:SetSize(lineLength, lineThickness)
-            button.SymbolSlashA:SetRotation(0.785398)
+            LayoutSymbolLine(button, button.SymbolSlashA, lineLength, lineThickness, offsetX, offsetY, 0.785398)
         end
 
         if button.SymbolSlashB then
-            button.SymbolSlashB:ClearAllPoints()
-            button.SymbolSlashB:SetPoint("CENTER", button, "CENTER", offsetX, offsetY)
-            button.SymbolSlashB:SetSize(lineLength, lineThickness)
-            button.SymbolSlashB:SetRotation(-0.785398)
+            LayoutSymbolLine(button, button.SymbolSlashB, lineLength, lineThickness, offsetX, offsetY, -0.785398)
         end
 
         if button.SymbolArrowA then
-            button.SymbolArrowA:ClearAllPoints()
-            button.SymbolArrowA:SetPoint("CENTER", button, "CENTER", offsetX - math.floor(size * 0.11), offsetY - math.floor(size * 0.11))
-            button.SymbolArrowA:SetSize(lineLength * 0.55, lineThickness)
-            button.SymbolArrowA:SetRotation(0.785398)
+            LayoutSymbolLine(button, button.SymbolArrowA, lineLength * 0.55, lineThickness, offsetX - math.floor(size * 0.11), offsetY - math.floor(size * 0.11), 0.785398)
         end
 
         if button.SymbolArrowB then
-            button.SymbolArrowB:ClearAllPoints()
-            button.SymbolArrowB:SetPoint("CENTER", button, "CENTER", offsetX + math.floor(size * 0.11), offsetY + math.floor(size * 0.11))
-            button.SymbolArrowB:SetSize(lineLength * 0.55, lineThickness)
-            button.SymbolArrowB:SetRotation(0.785398)
+            LayoutSymbolLine(button, button.SymbolArrowB, lineLength * 0.55, lineThickness, offsetX + math.floor(size * 0.11), offsetY + math.floor(size * 0.11), 0.785398)
         end
+        SyncAzeriteSymbolGlows(button)
         return
     end
 
@@ -409,9 +565,67 @@ local function LayoutTrayButtonIcon(button, offsetX, offsetY)
     end
 end
 
+local function CreateAzeriteIconGlow(button)
+    if not button.AzeriteControl or (not button.SymbolLines and not button.IconAtlas) then
+        return
+    end
+
+    local pulse = button:CreateAnimationGroup()
+    pulse:SetLooping("REPEAT")
+    button.AzeriteGoldPulses = { pulse }
+    button.SymbolGlows = {}
+
+    local function addPulseTarget(glow)
+        local brighten = pulse:CreateAnimation("Alpha")
+        brighten:SetTarget(glow)
+        brighten:SetFromAlpha(0.06)
+        brighten:SetToAlpha(0.92)
+        brighten:SetDuration(0.48)
+        brighten:SetOrder(1)
+        local fade = pulse:CreateAnimation("Alpha")
+        fade:SetTarget(glow)
+        fade:SetFromAlpha(0.92)
+        fade:SetToAlpha(0.06)
+        fade:SetDuration(0.62)
+        fade:SetOrder(2)
+    end
+
+    if button.IconAtlas and button.Icon then
+        local glow = button:CreateTexture(nil, "OVERLAY")
+        DiceSim:ApplyTextureOrAtlas(glow, button.IconAtlas, false)
+        glow:SetAllPoints(button.Icon)
+        glow:SetVertexColor(unpack(AZERITE_BUTTON_COLORS.gold))
+        glow:SetBlendMode("ADD")
+        glow:SetAlpha(0)
+        button.IconGlow = glow
+        table.insert(button.SymbolGlows, glow)
+        addPulseTarget(glow)
+    end
+
+    for _, line in ipairs(button.SymbolLines or {}) do
+        local glow = button:CreateTexture(nil, "OVERLAY")
+        glow:SetTexture(DiceSim.Theme.textures.solid)
+        glow:SetVertexColor(unpack(AZERITE_BUTTON_COLORS.gold))
+        glow:SetBlendMode("ADD")
+        glow:SetAlpha(0)
+        line.AzeriteGlow = glow
+        table.insert(button.SymbolGlows, glow)
+        addPulseTarget(glow)
+    end
+
+    LayoutTrayButtonIcon(button)
+end
+
+function DiceSim:CreateAzeriteIconGlow(button)
+    return CreateAzeriteIconGlow(button)
+end
+
 local function SetTrayButtonIconSize(button, size)
     button.IconSize = size
     LayoutTrayButtonIcon(button)
+    if button.HoverTexture then
+        button.HoverTexture:SetSize(size, size)
+    end
 end
 
 function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
@@ -427,83 +641,137 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
     button.Icon = texture
     button.IconSize = theme.sizes.icon
 
-    local atlasSet = GetTrayButtonAtlasSet(theme, icon, tooltip)
-    local symbol = not atlasSet and GetTrayButtonSymbol(icon, tooltip)
+    local azeriteControl = tooltip == "Exit" or tooltip == "Minimize" or tooltip == "Expand" or tooltip == "Fit Screen" or tooltip == "Settings"
+    local atlasSet
+    if not azeriteControl then
+        atlasSet = GetTrayButtonAtlasSet(theme, icon, tooltip)
+    end
+    local symbol = not azeriteControl and not atlasSet and GetTrayButtonSymbol(icon, tooltip)
 
-    if atlasSet then
+    if azeriteControl then
+        self:SkinAzeriteControl(button)
+        local iconAtlas = GetAzeriteControlAtlas(theme, tooltip)
+        ApplyAzeriteAtlasGradientIcon(button, iconAtlas)
+    end
+
+    if azeriteControl then
+        -- The white atlas supplies the icon shape; the code-built slices color it.
+    elseif atlasSet then
         button.AtlasSet = atlasSet
         SetTrayButtonAtlasState(button, "normal")
     elseif symbol then
-        if tooltip == "Remove" then
-            SkinBlueChamferedButton(button, 6)
-        end
-
         texture:SetTexture(theme.textures.solid)
         texture:SetAlpha(0)
 
         button.SymbolLines = {}
 
+        local function createSymbolLine(index)
+            local line = button:CreateTexture(nil, "ARTWORK")
+            line:SetTexture(theme.textures.solid)
+            local fromColor, toColor
+            if index % 2 == 1 then
+                fromColor, toColor = AZERITE_BUTTON_COLORS.blue, AZERITE_BUTTON_COLORS.gold
+            else
+                fromColor, toColor = AZERITE_BUTTON_COLORS.gold, AZERITE_BUTTON_COLORS.white
+            end
+            line:SetGradient("HORIZONTAL", CreateColor(unpack(fromColor)), CreateColor(unpack(toColor)))
+            table.insert(button.SymbolLines, line)
+            return line
+        end
+
         if symbol == "plus" or symbol == "minus" then
-            local horizontal = button:CreateTexture(nil, "ARTWORK")
-            horizontal:SetTexture(theme.textures.solid)
-            horizontal:SetVertexColor(1, 1, 1, 1)
+            local horizontal = createSymbolLine(1)
             button.SymbolHorizontal = horizontal
-            table.insert(button.SymbolLines, horizontal)
         end
 
         if symbol == "plus" then
-            local vertical = button:CreateTexture(nil, "ARTWORK")
-            vertical:SetTexture(theme.textures.solid)
-            vertical:SetVertexColor(1, 1, 1, 1)
+            local vertical = createSymbolLine(2)
             button.SymbolVertical = vertical
-            table.insert(button.SymbolLines, vertical)
         end
 
         if symbol == "x" then
-            local slashA = button:CreateTexture(nil, "ARTWORK")
-            slashA:SetTexture(theme.textures.solid)
-            slashA:SetVertexColor(1, 1, 1, 1)
-            local slashB = button:CreateTexture(nil, "ARTWORK")
-            slashB:SetTexture(theme.textures.solid)
-            slashB:SetVertexColor(1, 1, 1, 1)
+            local slashA = createSymbolLine(1)
+            local slashB = createSymbolLine(2)
             button.SymbolSlashA = slashA
             button.SymbolSlashB = slashB
-            table.insert(button.SymbolLines, slashA)
-            table.insert(button.SymbolLines, slashB)
         end
 
         if symbol == "expand" then
-            local arrowA = button:CreateTexture(nil, "ARTWORK")
-            arrowA:SetTexture(theme.textures.solid)
-            arrowA:SetVertexColor(1, 1, 1, 1)
-            local arrowB = button:CreateTexture(nil, "ARTWORK")
-            arrowB:SetTexture(theme.textures.solid)
-            arrowB:SetVertexColor(1, 1, 1, 1)
+            local arrowA = createSymbolLine(1)
+            local arrowB = createSymbolLine(2)
             button.SymbolArrowA = arrowA
             button.SymbolArrowB = arrowB
-            table.insert(button.SymbolLines, arrowA)
-            table.insert(button.SymbolLines, arrowB)
+        end
+
+        if symbol == "gear" then
+            button.SymbolSegments = {}
+            local function addSegment(x1, y1, x2, y2)
+                local line = createSymbolLine(#button.SymbolLines + 1)
+                table.insert(button.SymbolSegments, {
+                    texture = line,
+                    x1 = x1,
+                    y1 = y1,
+                    x2 = x2,
+                    y2 = y2,
+                })
+            end
+            for index = 0, 7 do
+                local angleA = index * math.pi / 4
+                local angleB = (index + 1) * math.pi / 4
+                addSegment(math.cos(angleA) * 0.32, math.sin(angleA) * 0.32, math.cos(angleB) * 0.32, math.sin(angleB) * 0.32)
+                addSegment(math.cos(angleA) * 0.17, math.sin(angleA) * 0.17, math.cos(angleB) * 0.17, math.sin(angleB) * 0.17)
+                addSegment(math.cos(angleA) * 0.34, math.sin(angleA) * 0.34, math.cos(angleA) * 0.49, math.sin(angleA) * 0.49)
+            end
         end
 
         LayoutTrayButtonIcon(button)
     else
+        if type(icon) == "string" and not string.find(icon, "\\", 1, true) and not string.find(icon, "/", 1, true) then
+            button.IconAtlas = icon
+        end
         self:ApplyTextureOrAtlas(texture, icon)
     end
 
     LayoutTrayButtonIcon(button)
+    if azeriteControl then
+        CreateAzeriteIconGlow(button)
+    end
 
-    local hover = button:CreateTexture(nil, "BACKGROUND")
-    hover:SetPoint("CENTER")
-    hover:SetSize(theme.sizes.iconButton - 4, theme.sizes.iconButton - 4)
-    hover:SetTexture(theme.textures.solid)
-    hover:SetColorTexture(unpack(theme.colors.controlHover))
+    local hover = button:CreateTexture(nil, "ARTWORK", nil, -1)
+    hover:SetPoint("CENTER", texture, "CENTER", 1, -1)
+    hover:SetSize(theme.sizes.icon, theme.sizes.icon)
+    hover:SetTexture(texture:GetTexture())
+    hover:SetTexCoord(texture:GetTexCoord())
+    hover:SetVertexColor(0.12, 0.08, 0.04, 1)
     hover:SetAlpha(0)
     button.HoverTexture = hover
+    button.SyncIconHover = function(self)
+        if self.IconAtlas then
+            DiceSim:ApplyTextureOrAtlas(self.HoverTexture, self.IconAtlas, false)
+        elseif self.Icon.GetAtlas then
+            local atlas = self.Icon:GetAtlas()
+            if atlas then
+                DiceSim:ApplyTextureOrAtlas(self.HoverTexture, atlas, false)
+            else
+                self.HoverTexture:SetTexture(self.Icon:GetTexture())
+                self.HoverTexture:SetTexCoord(self.Icon:GetTexCoord())
+            end
+        else
+            self.HoverTexture:SetTexture(self.Icon:GetTexture())
+            self.HoverTexture:SetTexCoord(self.Icon:GetTexCoord())
+        end
+        self.HoverTexture:SetVertexColor(0.12, 0.08, 0.04, 1)
+    end
+    button:SyncIconHover()
 
     button:SetScript("OnEnter", function(self)
         if not self.IsAssetButton then
-            if not SetTrayButtonAtlasState(self, "hover") then
-                self.HoverTexture:SetAlpha(0.42)
+            if self.AzeriteControl then
+                DiceSim:SetAzeriteControlState(self, "hover")
+            elseif not SetTrayButtonAtlasState(self, "hover") then
+                if not self.SymbolLines then
+                    self.HoverTexture:SetAlpha(0.42)
+                end
                 SetTrayButtonIconColor(self, unpack(theme.colors.accent))
             end
         end
@@ -515,7 +783,9 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
     button:SetScript("OnLeave", function(self)
         if not self.IsAssetButton then
             self.HoverTexture:SetAlpha(0)
-            if not SetTrayButtonAtlasState(self, "normal") then
+            if self.AzeriteControl then
+                DiceSim:SetAzeriteControlState(self, "normal")
+            elseif not SetTrayButtonAtlasState(self, "normal") then
                 SetTrayButtonIconColor(self, 1, 1, 1, 1)
             end
         end
@@ -527,9 +797,14 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
             return
         end
 
-        if not SetTrayButtonAtlasState(self, "pressed") then
+        if self.AzeriteControl then
+            DiceSim:SetAzeriteControlState(self, "pressed")
             LayoutTrayButtonIcon(self, 1, -1)
-            self.HoverTexture:SetAlpha(0.62)
+        elseif not SetTrayButtonAtlasState(self, "pressed") then
+            LayoutTrayButtonIcon(self, 1, -1)
+            if not self.SymbolLines then
+                self.HoverTexture:SetAlpha(0.62)
+            end
         end
     end)
 
@@ -538,15 +813,21 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
             return
         end
 
-        if not SetTrayButtonAtlasState(self, "hover") then
+        if self.AzeriteControl then
             LayoutTrayButtonIcon(self)
-            self.HoverTexture:SetAlpha(0.42)
+            DiceSim:SetAzeriteControlState(self, self:IsMouseOver() and "hover" or "normal")
+        elseif not SetTrayButtonAtlasState(self, "hover") then
+            LayoutTrayButtonIcon(self)
+            if not self.SymbolLines then
+                self.HoverTexture:SetAlpha(0.42)
+            end
         end
     end)
 
     button:HookScript("OnSizeChanged", function(self, width, height)
         if self.HoverTexture then
-            self.HoverTexture:SetSize(math.max(1, (width or self:GetWidth()) - 4), math.max(1, (height or self:GetHeight()) - 4))
+            local iconSize = self.IconSize or theme.sizes.icon
+            self.HoverTexture:SetSize(iconSize, iconSize)
         end
         LayoutTrayButtonIcon(self)
     end)
@@ -596,6 +877,7 @@ function DiceSim:WireCloseButton(button, onClose)
     button:SetFrameLevel(button:GetParent():GetFrameLevel() + 30)
     button:SetScript("OnMouseDown", function(_, mouseButton)
         if mouseButton == "LeftButton" then
+            DiceSim:SetAzeriteControlState(button, "pressed")
             onClose()
         end
     end)
@@ -689,14 +971,10 @@ function DiceSim:CreatePanel(parent, name, width, height)
     panel:SetClipsChildren(true)
     panel:SetBackdrop({
         bgFile = theme.textures.solid,
-        edgeFile = theme.textures.panelBorder,
-        tile = true,
-        tileSize = 32,
-        edgeSize = 24,
         insets = { left = 7, right = 7, top = 7, bottom = 7 },
     })
     panel:SetBackdropColor(theme.colors.panelBg[1], theme.colors.panelBg[2], theme.colors.panelBg[3], 0.76)
-    panel:SetBackdropBorderColor(unpack(theme.colors.panelBorder))
+    panel.NineSliceBorder = self:CreateNineSliceBorder(panel, "OVERLAY")
     panel:HookScript("OnShow", function(self)
         if DiceSim.ApplyFontScaleToFrame then
             DiceSim:ApplyFontScaleToFrame(self)
@@ -718,6 +996,11 @@ function DiceSim:CreatePanel(parent, name, width, height)
         maxWidth = 900,
         maxHeight = 800,
     })
+    panel:HookScript("OnSizeChanged", function(self, panelWidth, panelHeight)
+        if self.LayoutContent then
+            self:LayoutContent(panelWidth, panelHeight)
+        end
+    end)
     self:CreateContainerInfoButton(panel)
     panel.InfoButton:SetScript("OnClick", function()
         DiceSim:OpenTutorial(panel.TutorialKey or "general")
@@ -765,368 +1048,144 @@ function DiceSim:CreateField(parent, text)
 end
 
 function DiceSim:CreateDropdownField(parent, text, options, onSelect)
-    local field = self:CreateField(parent, text)
-    local theme = self.Theme
+    local field = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    field:SetHeight(self.Theme.sizes.fieldHeight)
     field.Value = text
     field.Options = options or {}
     field.OnSelect = onSelect
+    field.InitialText = text or ""
     field.IsDropdownField = true
-    field:SetBackdrop({
-        bgFile = theme.textures.solid,
-        edgeFile = theme.textures.tooltipBorder,
-        tile = true,
-        tileSize = 16,
-        edgeSize = 10,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    field:SetBackdropColor(unpack(theme.colors.controlBg))
-    field:SetBackdropBorderColor(unpack(theme.colors.controlBorder))
+    field:SetDefaultText(field.InitialText)
 
-    field.Label:ClearAllPoints()
-    field.Label:SetPoint("LEFT", field, "LEFT", 10, 0)
-    field.Label:SetPoint("RIGHT", field, "RIGHT", -26, 0)
+    field.Label = {}
+    function field.Label:SetText(value)
+        field:SetText(value or "")
+    end
+    function field.Label:GetText()
+        return field:GetText()
+    end
 
-    local arrow = field:CreateTexture(nil, "OVERLAY")
-    arrow:SetPoint("RIGHT", field, "RIGHT", -8, 0)
-    arrow:SetSize(14, 14)
-    arrow:SetTexture(theme.textures.dropdownArrow)
-    field.Arrow = arrow
-
-    self:SetFieldTexture(field, "normal")
-    field:EnableMouse(true)
-    field:SetScript("OnEnter", function(self)
-        DiceSim:SetFieldTexture(self, self.IsDropdownOpen and "open" or "hover")
-    end)
-    field:SetScript("OnLeave", function(self)
-        DiceSim:SetFieldTexture(self, self.IsDropdownOpen and "open" or "normal")
-    end)
-    field:SetScript("OnMouseDown", function(self, button)
-        if button ~= "LeftButton" then
-            return
+    local function SelectOption(option, label, value)
+        field.Value = value
+        field.SelectedOption = option
+        field:SetText(label or "")
+        if field.OnSelect then
+            field.OnSelect(value, option)
         end
+    end
 
-        DiceSim:SetFieldTexture(self, "pressed")
+    local function AddMenuOptions(description, optionList)
+        for _, option in ipairs(optionList or {}) do
+            local label = type(option) == "table" and (option.label or option.value) or option
+            local value = type(option) == "table" and option.value or option
+            if value == nil then
+                value = label
+            end
+            local children = type(option) == "table" and option.children or nil
 
-        if self.RefreshOptions then
-            self.Options = self.RefreshOptions()
+            if children then
+                local branch = description:CreateButton(label or "")
+                AddMenuOptions(branch, children)
+            else
+                local selectedOption = option
+                local selectedLabel = label
+                local selectedValue = value
+                description:CreateRadio(selectedLabel or "", function()
+                    return field.Value == selectedValue
+                end, function()
+                    SelectOption(selectedOption, selectedLabel, selectedValue)
+                end)
+            end
         end
+    end
 
-        DiceSim:ToggleDropdownMenu(self)
-    end)
-    field:SetScript("OnMouseUp", function(self)
-        DiceSim:SetFieldTexture(self, self.IsDropdownOpen and "open" or "hover")
+    field:SetupMenu(function(_, rootDescription)
+        if field.RefreshOptions then
+            field.Options = field.RefreshOptions() or {}
+        end
+        rootDescription:SetTag("DICESIM_DROPDOWN")
+        AddMenuOptions(rootDescription, field.Options)
     end)
 
     return field
 end
+local function CreateBlizzardSearchStyledInput(DiceSim, parent, width, height, multiLine)
+    local input = CreateFrame("EditBox", nil, parent, "SearchBoxNineSliceTemplate")
+    input:SetSize(width, height)
+    input:SetAutoFocus(false)
+    input:SetMultiLine(multiLine and true or false)
+    input:SetTextInsets(10, 10, 0, 0)
+    input:SetTextColor(unpack(DiceSim.Theme.colors.text))
 
-local function CreateDropdownMenuRow(parent)
-    local theme = DiceSim.Theme
-    local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    button:SetHeight(theme.sizes.menuRowHeight)
-    button.IsDropdownMenuRow = true
-    button:SetBackdrop({
-        bgFile = theme.textures.solid,
-        edgeFile = theme.textures.solid,
-        edgeSize = 1,
-    })
-
-    local background = button:CreateTexture(nil, "BACKGROUND")
-    background:SetAllPoints(button)
-    button.BackgroundTexture = background
-
-    DiceSim:SetFieldTexture(button, "normal")
-
-    local label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", button, "LEFT", 10, 0)
-    label:SetPoint("RIGHT", button, "RIGHT", -22, 0)
-    label:SetJustifyH("LEFT")
-    label:SetJustifyV("MIDDLE")
-    if label.SetWordWrap then
-        label:SetWordWrap(false)
+    if input.searchIcon then
+        input.searchIcon:Hide()
     end
-    label:SetTextColor(unpack(theme.colors.text))
-    if DiceSim.ApplyFontStringScale then
-        DiceSim:ApplyFontStringScale(label)
+    if input.clearButton then
+        input.clearButton:Hide()
     end
-    button.Label = label
-
-    local arrow = button:CreateTexture(nil, "OVERLAY")
-    arrow:SetPoint("RIGHT", button, "RIGHT", -7, 0)
-    arrow:SetSize(10, 10)
-    arrow:SetTexture(theme.textures.dropdownArrow)
-    arrow:SetRotation(-1.5708)
-    arrow:Hide()
-    button.Arrow = arrow
-
-    return button
-end
-
-local function HideDropdownBranch(menu)
-    if not menu then
-        return
+    if input.Instructions then
+        input.Instructions:SetText("")
+        input.Instructions:Hide()
+    end
+    if input.Background then
+        input.Background:SetVertexColor(1, 1, 1, 1)
     end
 
-    if menu.Submenu then
-        HideDropdownBranch(menu.Submenu)
-    end
-
-    menu:Hide()
-end
-
-function DiceSim:ToggleDropdownMenu(field)
-    if self.ActiveDropdown and self.ActiveDropdown:IsShown() then
-        if self.ActiveDropdown.Owner then
-            self.ActiveDropdown.Owner.IsDropdownOpen = false
-            self:SetFieldTexture(self.ActiveDropdown.Owner, "normal")
+    input:HookScript("OnEditFocusGained", function(editBox)
+        if editBox.Background then
+            editBox.Background:SetVertexColor(1, 0.90, 0.70, 1)
         end
-
-        self.ActiveDropdown:Hide()
-        HideDropdownBranch(self.ActiveDropdown.Submenu)
-
-        if self.ActiveDropdown.Owner == field then
-            return
+        if editBox.clearButton then
+            editBox.clearButton:Hide()
         end
-    end
-
-    local menu = self.DropdownMenu
-
-    if not menu then
-        local theme = self.Theme
-        menu = CreateFrame("Frame", "DiceSimDropdownMenu", UIParent, "BackdropTemplate")
-        menu:SetFrameStrata("FULLSCREEN_DIALOG")
-        menu:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true,
-            tileSize = 16,
-            edgeSize = 12,
-            insets = { left = 3, right = 3, top = 3, bottom = 3 },
-        })
-        menu:SetBackdropColor(unpack(theme.colors.panelBg))
-        menu:SetBackdropBorderColor(unpack(theme.colors.panelBorder))
-        menu.Buttons = {}
-
-        menu:SetScript("OnHide", function(self)
-            if self.Owner then
-                self.Owner.IsDropdownOpen = false
-                DiceSim:SetFieldTexture(self.Owner, "normal")
-            end
-
-            HideDropdownBranch(self.Submenu)
-        end)
-
-        self.DropdownMenu = menu
-    end
-
-    HideDropdownBranch(menu.Submenu)
-
-    for _, button in ipairs(menu.Buttons) do
-        button:Hide()
-    end
-
-    local options = field.Options or {}
-    local width = math.max(field:GetWidth(), 170)
-
-    local rowHeight = self.Theme.sizes.menuRowHeight
-    menu:SetSize(width, math.max(1, #options) * rowHeight + 8)
-    menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 0, -4)
-    menu:SetFrameLevel(9000)
-    menu.Owner = field
-
-    for index, option in ipairs(options) do
-        local label = type(option) == "table" and option.label or option
-        local value = option
-
-        if type(option) == "table" then
-            value = option.value
-            if value == nil then
-                value = option.label
-            end
+    end)
+    input:HookScript("OnEditFocusLost", function(editBox)
+        if editBox.Background then
+            editBox.Background:SetVertexColor(1, 1, 1, 1)
         end
-
-        local children = type(option) == "table" and option.children or nil
-        local button = menu.Buttons[index]
-
-        if not button then
-            button = CreateDropdownMenuRow(menu)
-            menu.Buttons[index] = button
+        if editBox.clearButton then
+            editBox.clearButton:Hide()
         end
-
-        button.IsDropdownLeafItem = not children
-        DiceSim:SetFieldTexture(button, "normal")
-        button.Label:SetText(label or "")
-        if button.Arrow then
-            button.Arrow:SetShown(children and true or false)
+    end)
+    input:HookScript("OnTextChanged", function(editBox)
+        if editBox.clearButton then
+            editBox.clearButton:Hide()
         end
-        button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, -4 - ((index - 1) * rowHeight))
-        button:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -4, -4 - ((index - 1) * rowHeight))
+    end)
 
-        button:SetScript("OnEnter", function(self)
-            DiceSim:SetFieldTexture(self, "hover")
-
-            if children then
-                DiceSim:ShowDropdownSubmenu(menu, field, self, children)
-            else
-                HideDropdownBranch(menu.Submenu)
-            end
-        end)
-
-        button:SetScript("OnLeave", function(self)
-            DiceSim:SetFieldTexture(self, "normal")
-        end)
-
-        button:SetScript("OnClick", function()
-            if children then
-                DiceSim:ShowDropdownSubmenu(menu, field, button, children)
-                return
-            end
-
-            field.Value = value
-            field.Label:SetText(label or "")
-            field.SelectedOption = option
-            field.IsDropdownOpen = false
-            DiceSim:SetFieldTexture(field, "normal")
-            HideDropdownBranch(menu)
-
-            if field.OnSelect then
-                field.OnSelect(value, option)
-            end
-        end)
-
-        button:Show()
-    end
-
-    menu:Show()
-    field.IsDropdownOpen = true
-    DiceSim:SetFieldTexture(field, "open")
-    self.ActiveDropdown = menu
-end
-
-function DiceSim:ShowDropdownSubmenu(menu, field, ownerButton, options)
-    if not menu.Submenu then
-        local theme = self.Theme
-        local submenu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-        submenu:SetFrameStrata("FULLSCREEN_DIALOG")
-        submenu:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true,
-            tileSize = 16,
-            edgeSize = 12,
-            insets = { left = 3, right = 3, top = 3, bottom = 3 },
-        })
-        submenu:SetBackdropColor(unpack(theme.colors.panelBg))
-        submenu:SetBackdropBorderColor(unpack(theme.colors.panelBorder))
-        submenu.Buttons = {}
-        menu.Submenu = submenu
-    end
-
-    local submenu = menu.Submenu
-
-    HideDropdownBranch(submenu.Submenu)
-
-    for _, button in ipairs(submenu.Buttons) do
-        button:Hide()
-    end
-
-    local width = 180
-    local rowHeight = self.Theme.sizes.menuRowHeight
-    submenu:SetSize(width, math.max(1, #options) * rowHeight + 8)
-    submenu:ClearAllPoints()
-    submenu:SetPoint("TOPLEFT", ownerButton, "TOPRIGHT", 4, 0)
-    submenu:SetFrameLevel((menu:GetFrameLevel() or 9000) + 10)
-
-    for index, option in ipairs(options) do
-        local label = type(option) == "table" and (option.label or option.value) or option
-        local value = type(option) == "table" and option.value or option
-
-        if value == nil then
-            value = label
-        end
-
-        local children = type(option) == "table" and option.children or nil
-        local button = submenu.Buttons[index]
-
-        if not button then
-            button = CreateDropdownMenuRow(submenu)
-            submenu.Buttons[index] = button
-        end
-
-        button.IsDropdownLeafItem = not children
-        DiceSim:SetFieldTexture(button, "normal")
-        button.Label:SetText(label or "")
-        if button.Arrow then
-            button.Arrow:SetShown(children and true or false)
-        end
-        button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", submenu, "TOPLEFT", 4, -4 - ((index - 1) * rowHeight))
-        button:SetPoint("TOPRIGHT", submenu, "TOPRIGHT", -4, -4 - ((index - 1) * rowHeight))
-
-        button:SetScript("OnEnter", function(self)
-            DiceSim:SetFieldTexture(self, "hover")
-
-            if children then
-                DiceSim:ShowDropdownSubmenu(submenu, field, self, children)
-            else
-                HideDropdownBranch(submenu.Submenu)
-            end
-        end)
-
-        button:SetScript("OnLeave", function(self)
-            DiceSim:SetFieldTexture(self, "normal")
-        end)
-
-        button:SetScript("OnClick", function()
-            if children then
-                DiceSim:ShowDropdownSubmenu(submenu, field, button, children)
-                return
-            end
-
-            field.Value = value
-            field.Label:SetText(label or "")
-            field.SelectedOption = option
-            field.IsDropdownOpen = false
-            DiceSim:SetFieldTexture(field, "normal")
-            HideDropdownBranch(DiceSim.DropdownMenu)
-
-            if field.OnSelect then
-                field.OnSelect(value, option)
-            end
-        end)
-
-        button:Show()
-    end
-
-    submenu:Show()
+    return input
 end
 
 function DiceSim:CreateInputBox(parent, width, height)
-    local theme = self.Theme
-    local input = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
-    input:SetSize(width, height)
-    input:SetAutoFocus(false)
+    local input = CreateBlizzardSearchStyledInput(self, parent, width, height, false)
     input:SetNumeric(true)
     input:SetMaxLetters(3)
     input:SetJustifyH("CENTER")
     input:SetFontObject(GameFontHighlight)
-    self:ApplyBackdrop(input, theme.colors.insetBg, theme.colors.insetBorder, 1)
-    input:SetTextColor(unpack(theme.colors.text))
     input:SetText("0")
     input:SetScript("OnEscapePressed", input.ClearFocus)
-    input:HookScript("OnEditFocusGained", function(self)
-        self:SetBackdropBorderColor(unpack(theme.colors.controlBorderHover))
-    end)
-    input:HookScript("OnEditFocusLost", function(self)
-        self:SetBackdropBorderColor(unpack(theme.colors.insetBorder))
-    end)
     return input
 end
 
 function DiceSim:SetInputPlaceholder(input, text)
     if not input then
+        return
+    end
+
+    if input.Instructions then
+        local placeholder = input.Instructions
+        placeholder:ClearAllPoints()
+        placeholder:SetPoint("LEFT", input, "LEFT", 10, 0)
+        placeholder:SetPoint("RIGHT", input, "RIGHT", -10, 0)
+        placeholder:SetJustifyH("LEFT")
+        placeholder:SetText(text or "")
+        self:SetFontColor(placeholder, self.Theme.colors.textMuted)
+        input.Placeholder = placeholder
+
+        input:HookScript("OnTextChanged", function(self)
+            self.Placeholder:SetShown((self:GetText() or "") == "")
+        end)
+        placeholder:SetShown((input:GetText() or "") == "")
         return
     end
 
@@ -1148,25 +1207,16 @@ end
 
 function DiceSim:CreateTextInputBox(parent, width, height, maxLetters, multiLine)
     local theme = self.Theme
-    local input = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+    local input = CreateBlizzardSearchStyledInput(self, parent, width, height, multiLine)
     input:SetSize(width, height)
     input:SetAutoFocus(false)
-    input:SetMultiLine(multiLine and true or false)
     input:SetMaxLetters(maxLetters or 64)
     input:SetFontObject(multiLine and GameFontHighlightSmall or GameFontHighlight)
     input:SetTextColor(unpack(theme.colors.text))
     input:SetText("")
     if multiLine then
-        self:ApplyBackdrop(input, theme.colors.insetBg, theme.colors.insetBorder, 1)
-    else
-        self:ApplyBackdrop(input, theme.colors.insetBg, theme.colors.insetBorder, 1)
+        input:SetScript("OnEnterPressed", nil)
     end
-    input:HookScript("OnEditFocusGained", function(self)
-        self:SetBackdropBorderColor(unpack(theme.colors.controlBorderHover))
-    end)
-    input:HookScript("OnEditFocusLost", function(self)
-        self:SetBackdropBorderColor(unpack(theme.colors.insetBorder))
-    end)
     return input
 end
 
@@ -1178,8 +1228,8 @@ function DiceSim:CreateDivider(parent)
     texture:SetPoint("CENTER")
     texture:SetSize(290, 10)
     self:ApplyTextureOrAtlas(texture, self.Theme.textures.divider)
-    texture:SetVertexColor(unpack(self.Theme.colors.accent))
-    texture:SetAlpha(0.88)
+    texture:SetRotation(math.pi / 2)
+    texture:SetAlpha(1)
     divider.Texture = texture
 
     return divider

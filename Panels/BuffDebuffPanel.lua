@@ -59,17 +59,17 @@ function DiceSim:CreateBuffDebuffPanel(parent)
     local iconPreview = iconButton:CreateTexture(nil, "ARTWORK")
     iconPreview:SetSize(44, 44)
     iconPreview:SetPoint("CENTER")
-    iconPreview:SetTexture(panel.SelectedIcon)
+    self:ApplyTextureOrAtlas(iconPreview, panel.SelectedIcon)
     panel.IconPreview = iconPreview
 
     local iconRing = iconButton:CreateTexture(nil, "OVERLAY")
     iconRing:SetAllPoints()
-    self:ApplyTextureOrAtlas(iconRing, "GarrMission_PortraitRing_Empty")
+    self:ApplyTextureOrAtlas(iconRing, "Artifacts-PerkRing-Final")
     panel.IconRing = iconRing
 
     local iconGlow = iconButton:CreateTexture(nil, "HIGHLIGHT")
     iconGlow:SetAllPoints()
-    self:ApplyTextureOrAtlas(iconGlow, "GarrMission_PortraitRing_Empty")
+    self:ApplyTextureOrAtlas(iconGlow, "Artifacts-PerkRing-Final")
     iconGlow:SetBlendMode("ADD")
     iconGlow:SetVertexColor(1.0, 0.74, 0.22, 0.9)
     iconButton:SetHighlightTexture(iconGlow, "ADD")
@@ -77,7 +77,7 @@ function DiceSim:CreateBuffDebuffPanel(parent)
     iconButton:SetScript("OnClick", function()
         self:OpenIconPicker("Choose Buff Icon", function(icon)
             panel.SelectedIcon = icon
-            panel.IconPreview:SetTexture(icon)
+            self:ApplyTextureOrAtlas(panel.IconPreview, icon)
             panel.IconButton.SelectedIcon = icon
         end)
     end)
@@ -158,6 +158,19 @@ function DiceSim:CreateBuffDebuffPanel(parent)
     end)
 
     self.BuffDebuffPanel = panel
+    panel.LayoutContent = function(_, width)
+        width = width or panel:GetWidth()
+        local groupWidth = 354
+        local left = math.max(18, (width - groupWidth) / 2)
+        iconLabel:ClearAllPoints()
+        iconLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", left + 24, -58)
+        nameLabel:ClearAllPoints()
+        nameLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", left + 188, -62)
+        detailsInput:ClearAllPoints()
+        detailsInput:SetPoint("TOPLEFT", panel, "TOPLEFT", left, -150)
+        detailsInput:SetWidth(groupWidth)
+    end
+    panel:LayoutContent()
     panel:Hide()
     return panel
 end

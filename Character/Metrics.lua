@@ -1,10 +1,13 @@
 local DiceSim = _G.DiceSim
 
-local METRIC_TEXTURES = {
-    hp = "Interface\\AddOns\\DiceSim\\Interface\\Common\\widgetstatusbar-fill-red.blp",
-    energy = "Interface\\AddOns\\DiceSim\\Interface\\Common\\widgetstatusbar-fill-yellow.blp",
-    armor = "Interface\\AddOns\\DiceSim\\Interface\\Common\\widgetstatusbar-fill-blue.blp",
+local METRIC_ATLASES = {
+    hp = "UI-Frame-Bar-Fill-Red",
+    energy = "UI-Frame-Bar-Fill-Yellow",
+    armor = "UI-Frame-Bar-Fill-Blue",
 }
+
+local BAR_INSET_X = 6
+local BAR_INSET_Y = 3
 
 local function Clamp(value, minimum, maximum)
     if value < minimum then
@@ -27,8 +30,16 @@ local function UpdateMetricBar(bar)
     local current = maximum > 0 and Clamp(tonumber(bar.MetricValue) or maximum, 0, maximum) or 0
     bar.MetricValue = current
     bar.MetricMax = maximum
-    bar:SetMinMaxValues(0, math.max(1, maximum))
-    bar:SetValue(current)
+    local fraction = maximum > 0 and (current / maximum) or 0
+    local innerWidth = math.max(0, bar:GetWidth() - (BAR_INSET_X * 2))
+    if bar.FillTexture then
+        bar.FillTexture:SetWidth(innerWidth * fraction)
+        bar.FillTexture:SetShown(fraction > 0)
+    end
+    if bar.BorderTick then
+        bar.BorderTick:ClearAllPoints()
+        bar.BorderTick:SetPoint("CENTER", bar, "LEFT", BAR_INSET_X + (innerWidth * fraction), 0)
+    end
 
     if bar.Text then
         bar.Text:SetText(math.floor(current + 0.5) .. "/" .. math.floor(maximum + 0.5))
@@ -43,34 +54,68 @@ local function UpdateMetricBar(bar)
     end
 end
 
-local function GetMetricTexture(color)
+local function GetMetricAtlas(color)
     if color and color.r and color.g and color.b then
         if color.r > 0.7 and color.g > 0.5 then
-            return METRIC_TEXTURES.energy
+            return METRIC_ATLASES.energy
         end
 
         if color.r > color.g and color.r > color.b then
-            return METRIC_TEXTURES.hp
+            return METRIC_ATLASES.hp
         end
 
         if color.b > color.r and color.b > color.g then
-            return METRIC_TEXTURES.armor
+            return METRIC_ATLASES.armor
         end
     end
 
-    return METRIC_TEXTURES.energy
+    return METRIC_ATLASES.energy
 end
 
 function DiceSim:CreateMetricBar(parent, color)
     local theme = self.Theme
-    local bar = CreateFrame("StatusBar", nil, parent, "BackdropTemplate")
+    local bar = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     bar:SetHeight(16)
-    local metricTexture = GetMetricTexture(color)
-    bar:SetStatusBarTexture(metricTexture)
-    bar:SetStatusBarColor(1, 1, 1, 1)
-    bar:SetMinMaxValues(0, 100)
-    bar:SetValue(100)
-    self:ApplyBackdrop(bar, theme.colors.insetBg, theme.colors.insetBorder, 1)
+    local metricAtlas = GetMetricAtlas(color)
+    local background = bar:CreateTexture(nil, "BACKGROUND")
+    background:SetPoint("TOPLEFT", bar, "TOPLEFT", BAR_INSET_X, -BAR_INSET_Y)
+    background:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -BAR_INSET_X, BAR_INSET_Y)
+    background:SetColorTexture(unpack(theme.colors.insetBg))
+    bar.BackgroundTexture = background
+
+    local fillTexture = bar:CreateTexture(nil, "ARTWORK")
+    fillTexture:SetAtlas(metricAtlas)
+    fillTexture:SetPoint("TOPLEFT", background, "TOPLEFT")
+    fillTexture:SetPoint("BOTTOMLEFT", background, "BOTTOMLEFT")
+    fillTexture:SetWidth(0)
+    bar.FillTexture = fillTexture
+
+    local borderLeft = bar:CreateTexture(nil, "OVERLAY")
+    borderLeft:SetAtlas("UI-Frame-Bar-BorderLeft", true)
+    borderLeft:SetPoint("LEFT", bar, "LEFT", 0, 0)
+    borderLeft:SetPoint("TOP", bar, "TOP", 0, 0)
+    borderLeft:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
+    bar.BorderLeft = borderLeft
+
+    local borderRight = bar:CreateTexture(nil, "OVERLAY")
+    borderRight:SetAtlas("UI-Frame-Bar-BorderRight", true)
+    borderRight:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
+    borderRight:SetPoint("TOP", bar, "TOP", 0, 0)
+    borderRight:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
+    bar.BorderRight = borderRight
+
+    local borderCenter = bar:CreateTexture(nil, "OVERLAY")
+    borderCenter:SetAtlas("UI-Frame-Bar-BorderCenter", true)
+    borderCenter:SetPoint("TOP", bar, "TOP", 0, 0)
+    borderCenter:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
+    borderCenter:SetPoint("LEFT", borderLeft, "RIGHT", 0, 0)
+    borderCenter:SetPoint("RIGHT", borderRight, "LEFT", 0, 0)
+    bar.BorderCenter = borderCenter
+
+    local tick = bar:CreateTexture(nil, "OVERLAY", nil, 2)
+    tick:SetAtlas("UI-Frame-Bar-BorderTick", true)
+    tick:SetPoint("CENTER", bar, "LEFT", 0, 0)
+    bar.BorderTick = tick
 
     local text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     text:SetPoint("CENTER")
@@ -78,10 +123,15 @@ function DiceSim:CreateMetricBar(parent, color)
     self:SetFontColor(text, theme.colors.text)
     bar.Text = text
     bar.Color = color
-    bar.MetricTexture = metricTexture
+    bar.MetricAtlas = metricAtlas
+    bar.MetricTexture = metricAtlas
     bar.MetricValue = 100
     bar.MetricMax = 100
     bar.MetricStep = 1
+    bar:HookScript("OnSizeChanged", function(self)
+        UpdateMetricBar(self)
+    end)
+    UpdateMetricBar(bar)
     return bar
 end
 

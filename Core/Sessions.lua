@@ -571,6 +571,7 @@ function DiceSim:ClearLocalSessionView()
 
     self.InitiativeEntries = {}
     self.RoundNumber = 1
+    self.ProgressValue = 0
     self.EventLogEntries = {}
     self.CanvasBackground = "default"
     self.CanvasBackgroundLabel = "Default"
@@ -583,6 +584,10 @@ function DiceSim:ClearLocalSessionView()
     end
     if self.RoundsTracker then
         self.RoundsTracker:Hide()
+    end
+    if self.ProgressTracker then
+        self.ProgressTracker:Hide()
+        self:RefreshProgressTracker()
     end
     if self.BuffDebuffPanel then
         self.BuffDebuffPanel:Hide()
@@ -633,6 +638,10 @@ function DiceSim:SaveSessionSnapshot()
         round = {
             number = self.RoundNumber or 1,
             shown = self.RoundsTracker and self.RoundsTracker:IsShown() and true or false,
+        },
+        progressBar = {
+            value = self.ProgressValue or 0,
+            shown = self.ProgressTracker and self.ProgressTracker:IsShown() and true or false,
         },
         savedAt = time(),
     }
@@ -742,6 +751,13 @@ function DiceSim:SerializeSessionSnapshot(snapshot)
         }))
     end
 
+    if snapshot.progressBar then
+        table.insert(sections, "pb=" .. JoinEscaped({
+            snapshot.progressBar.value or 0,
+            snapshot.progressBar.shown and "1" or "0",
+        }))
+    end
+
     local players = {}
     for name, active in pairs(snapshot.players or {}) do
         if active then
@@ -781,6 +797,7 @@ function DiceSim:DeserializeSessionSnapshot(payload)
         hiddenPlayers = {},
         rosterLocked = false,
         round = {},
+        progressBar = {},
     }
 
     for _, section in ipairs(Split(payload or "", "|")) do
@@ -853,6 +870,12 @@ function DiceSim:DeserializeSessionSnapshot(payload)
             local fields = DecodeFields(value)
             snapshot.round = {
                 number = tonumber(fields[1]) or 1,
+                shown = fields[2] == "1",
+            }
+        elseif key == "pb" then
+            local fields = DecodeFields(value)
+            snapshot.progressBar = {
+                value = math.max(0, math.min(100, math.floor(tonumber(fields[1]) or 0))),
                 shown = fields[2] == "1",
             }
         elseif key == "pl" and value ~= "" then
@@ -956,6 +979,9 @@ function DiceSim:RestoreSessionSnapshot()
             if panel.NameLabel then
                 panel.NameLabel:SetText(panel.TargetName)
             end
+            if panel.NameInput then
+                panel.NameInput:SetText(panel.TargetName)
+            end
             if panel.Portrait and data.portrait then
                 panel.Portrait:SetTexture(data.portrait)
             end
@@ -1018,6 +1044,13 @@ function DiceSim:RestoreSessionSnapshot()
             self:RefreshRoundsTracker()
         end
     end
+    if snapshot.progressBar then
+        self.ProgressValue = math.max(0, math.min(100, math.floor(tonumber(snapshot.progressBar.value) or 0)))
+        if self.ProgressTracker then
+            self.ProgressTracker:SetShown(snapshot.progressBar.shown and true or false)
+            self:RefreshProgressTracker()
+        end
+    end
     self:RefreshInitiativeList()
     self:RefreshEventLog()
     self:RefreshDiceTargets()
@@ -1039,6 +1072,20 @@ function DiceSim:SendSessionMessage(payload)
         elseif IsInGroup and IsInGroup() then
             C_ChatInfo.SendAddonMessage(PREFIX, payload, "PARTY")
         end
+    end
+end
+
+function DiceSim:SendAnnouncementMessage(text)
+    if not text or text == "" then
+        return
+    end
+
+    local chunkSize = 180
+    local total = math.ceil(#text / chunkSize)
+    local sequence = tostring(time()) .. tostring(math.random(100, 999))
+    for index = 1, total do
+        local chunk = string.sub(text, ((index - 1) * chunkSize) + 1, index * chunkSize)
+        self:SendSessionMessage("ANNC:" .. sequence .. ":" .. index .. ":" .. total .. ":" .. chunk)
     end
 end
 
@@ -1141,6 +1188,28 @@ function DiceSim:HandleSessionMessage(prefix, payload, channel, sender)
 
     sender = sender or "unknown"
 
+    local announceSequence, announceIndex, announceTotal, announceChunk = string.match(payload, "^ANNC:([^:]+):(%d+):(%d+):(.*)$")
+    if announceSequence then
+        self.AnnouncementChunks = self.AnnouncementChunks or {}
+        local key = sender .. ":" .. announceSequence
+        local buffer = self.AnnouncementChunks[key] or {
+            chunks = {},
+            total = tonumber(announceTotal) or 1,
+        }
+        self.AnnouncementChunks[key] = buffer
+        buffer.chunks[tonumber(announceIndex) or 1] = announceChunk or ""
+
+        for index = 1, buffer.total do
+            if not buffer.chunks[index] then
+                return
+            end
+        end
+
+        self.AnnouncementChunks[key] = nil
+        self:HandleSessionMessage(prefix, "ANN:" .. table.concat(buffer.chunks, ""), channel, sender)
+        return
+    end
+
     local announcement = string.match(payload, "^ANN:(.*)$")
     if announcement then
         local playerName = UnitName and UnitName("player") or nil
@@ -1166,6 +1235,16 @@ function DiceSim:HandleSessionMessage(prefix, payload, channel, sender)
             self:RefreshRoundsTracker()
         end
         self:AddEventLogEntry("Round set to " .. self.RoundNumber .. ".")
+        return
+    end
+
+    local progressValue, progressShown = string.match(payload, "^PBR:(%d+):([01])$")
+    if progressValue then
+        self.ProgressValue = math.max(0, math.min(100, math.floor(tonumber(progressValue) or 0)))
+        if self.ProgressTracker then
+            self.ProgressTracker:SetShown(progressShown == "1")
+            self:RefreshProgressTracker()
+        end
         return
     end
 

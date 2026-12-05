@@ -35,6 +35,38 @@ function DiceSim:CreatePlaceholderIcon(parent, index)
     texture:SetTexture(index % 2 == 0 and "Interface\\Icons\\Spell_Holy_Renew" or "Interface\\Icons\\Spell_Shadow_CurseOfTounges")
     icon.Texture = texture
 
+    local hover = icon:CreateTexture(nil, "ARTWORK", nil, -1)
+    hover:SetPoint("CENTER", texture, "CENTER", 1, -1)
+    hover:SetSize(20, 20)
+    hover:SetTexture(texture:GetTexture())
+    hover:SetVertexColor(0.12, 0.08, 0.04, 1)
+    hover:SetAlpha(0)
+    icon.ShadowTexture = hover
+
+    local ring = icon:CreateTexture(nil, "OVERLAY", nil, 2)
+    ring:SetPoint("CENTER")
+    ring:SetSize(30, 30)
+    self:ApplyTextureOrAtlas(ring, "Artifacts-PerkRing-Final")
+    icon.PortraitRing = ring
+
+    local ringHover = icon:CreateTexture(nil, "OVERLAY", nil, 3)
+    ringHover:SetPoint("CENTER")
+    ringHover:SetSize(34, 34)
+    self:ApplyTextureOrAtlas(ringHover, "Artifacts-PerkRing-Final")
+    ringHover:SetBlendMode("ADD")
+    ringHover:SetVertexColor(1.0, 0.74, 0.22, 0.9)
+    ringHover:SetAlpha(0)
+    icon.PortraitRingHover = ringHover
+
+    icon:SetScript("OnEnter", function(self)
+        self.ShadowTexture:SetAlpha(0.8)
+        self.PortraitRingHover:SetAlpha(0.85)
+    end)
+    icon:SetScript("OnLeave", function(self)
+        self.ShadowTexture:SetAlpha(0)
+        self.PortraitRingHover:SetAlpha(0)
+    end)
+
     return icon
 end
 
@@ -280,7 +312,7 @@ function DiceSim:GetSheetPointBudget()
     DiceSimDB = DiceSimDB or {}
     if not DiceSimDB.ImportedDiceSystem and DiceSimDB.DefaultSheetVersion ~= DEFAULT_SHEET_VERSION then
         local savedBudget = tonumber(DiceSimDB.SheetPointBudget)
-        if savedBudget == nil or savedBudget <= 27 then
+        if savedBudget == nil then
             DiceSimDB.SheetPointBudget = CHARACTER_POINT_BUDGET
         end
         DiceSimDB.DefaultSheetVersion = DEFAULT_SHEET_VERSION

@@ -34,6 +34,10 @@ function DiceSim:GetPortraitRingDisplaySize(atlas, baseSize)
         return math.floor(baseSize * 1.20)
     end
 
+    if string.find(atlas, "^talents%-heroclass%-") then
+        return baseSize
+    end
+
     if NORMAL_SIZE_RINGS[atlas] then
         return baseSize
     end
@@ -94,7 +98,7 @@ function DiceSim:SetSheetPortraitRing(atlas, shouldBroadcast)
 end
 
 function DiceSim:CreatePortraitRingPickerPanel(parent)
-    local panel = CreatePanel(parent, "DiceSimPortraitRingPickerPanel", 430, 560)
+    local panel = CreatePanel(parent, "DiceSimPortraitRingPickerPanel", 430, 650)
     panel.TutorialKey = "portraitRingPicker"
     panel:SetPoint("CENTER", parent, "CENTER", 0, 0)
 
@@ -106,12 +110,18 @@ function DiceSim:CreatePortraitRingPickerPanel(parent)
 
     local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge")
     title:SetPoint("TOP", panel, "TOP", 0, -18)
-    title:SetText("Choose Portrait Ring")
+    title:SetText("Choose Portrait Design")
 
-    local grid = CreateFrame("Frame", nil, panel, "BackdropTemplate")
-    grid:SetPoint("TOP", title, "BOTTOM", 0, -18)
+    local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 34, -72)
+    scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -34, 20)
+    ApplyScrollBarSkin(scroll)
+
+    local grid = CreateFrame("Frame", nil, scroll, "BackdropTemplate")
     local rowCount = math.ceil(#(PORTRAIT_RING_OPTIONS or {}) / COLUMN_COUNT)
     grid:SetSize((ICON_SIZE * COLUMN_COUNT) + (ICON_GAP * (COLUMN_COUNT - 1)) + 16, (ICON_SIZE * rowCount) + (ICON_GAP * math.max(0, rowCount - 1)) + 16)
+    grid:SetPoint("TOP", scroll, "TOP", 0, 0)
+    scroll:SetScrollChild(grid)
     DiceSim:ApplyBackdrop(grid, DiceSim.Theme.colors.insetBg, DiceSim.Theme.colors.insetBorder, 1)
     panel.Grid = grid
     panel.Buttons = {}
@@ -135,7 +145,7 @@ function DiceSim:CreatePortraitRingPickerPanel(parent)
         button:SetScript("OnEnter", function(self)
             self:SetBackdropBorderColor(unpack(DiceSim.Theme.colors.controlBorderHover))
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(self.RingLabel or "Portrait Ring")
+            GameTooltip:SetText(self.RingLabel or "Portrait Design")
             GameTooltip:Show()
         end)
 
