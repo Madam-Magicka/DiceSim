@@ -88,9 +88,3 @@ DiceSim starts out neutral. Attributes, health, armor, modifiers—everything st
 ***
 
 With DiceSim, you get the tools of a real virtual tabletop, but you're in control of how the rules work. It's about flexibility, customization, and letting your group tell stories inside **World of Warcraft** the way you want—not how some addon designer thinks you should.
-
-## About Claude
-
-I use Claude (Anthropic's AI) as a coding assistant for code reviews, debugging, and development support. All development decisions and project direction remain my own. AI is not used to generate the addon’s art or in-game content; those assets come directly from Blizzard's game files.
-
-The addon will always remain free and nonprofit.
