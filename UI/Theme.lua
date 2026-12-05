@@ -121,7 +121,6 @@ DiceSim.Theme = {
         minus = "glues-characterSelect-icon-minus",
         minusDisabled = "glues-characterSelect-icon-minus-disabled",
         minusHover = "glues-characterSelect-icon-minus-hover",
-        divider = "playerchoice-gold-divider",
         output = "Interface\\AddOns\\DiceSim\\Interface\\Common\\house-list-container-open.blp",
     },
 }

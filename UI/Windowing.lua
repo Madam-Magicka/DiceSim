@@ -1,14 +1,18 @@
 local DiceSim = _G.DiceSim
 
 local RESIZE_GRIP_SIZE = 26
+local RESIZE_GRIP_LEVEL_OFFSET = 130
 local BASE_PANEL_LEVEL = 40
+local RESIZE_GRIP_COLOR = { 0.90, 0.77, 0.42 }
+local RESIZE_GRIP_HOVER_COLOR = { 1.00, 0.93, 0.60 }
+DiceSim.ResizeGripLevelOffset = RESIZE_GRIP_LEVEL_OFFSET
 
 function DiceSim:BringWindowToFront(frame)
     self.WindowZIndex = (self.WindowZIndex or BASE_PANEL_LEVEL) + 10
     frame:SetFrameLevel(self.WindowZIndex)
 
     if frame.ResizeGrip then
-        frame.ResizeGrip:SetFrameLevel(self.WindowZIndex + 20)
+        frame.ResizeGrip:SetFrameLevel(self.WindowZIndex + RESIZE_GRIP_LEVEL_OFFSET)
     end
 
     if frame.SheetTab then
@@ -53,43 +57,37 @@ function DiceSim:MakeWindowInteractive(frame, options)
     local grip = CreateFrame("Button", nil, frame)
     grip:SetSize(RESIZE_GRIP_SIZE, RESIZE_GRIP_SIZE)
     grip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -3, 3)
-    grip:SetFrameLevel(frame:GetFrameLevel() + 20)
+    grip:SetFrameLevel(frame:GetFrameLevel() + RESIZE_GRIP_LEVEL_OFFSET)
     grip:EnableMouse(true)
 
-    local texture
-    if options.azeriteResizeGrip then
-        DiceSim:SkinAzeriteControl(grip)
-        local icon = grip:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(20, 20)
-        icon:SetPoint("CENTER")
-        grip.Icon = icon
-        grip.IconSize = 20
-        DiceSim:ApplyAzeriteAtlasGradientIcon(grip, DiceSim.Theme.textures.toolExternalWindow)
-        DiceSim:CreateAzeriteIconGlow(grip)
-    else
-        texture = grip:CreateTexture(nil, "ARTWORK")
-        texture:SetAllPoints()
-        DiceSim:ApplyTextureOrAtlas(texture, DiceSim.Theme.textures.resizeGrip)
-        texture:SetVertexColor(unpack(DiceSim.Theme.colors.accent))
-        grip.Texture = texture
+    local texture = grip:CreateTexture(nil, "ARTWORK")
+    texture:SetAllPoints(grip)
+    if not DiceSim:ApplyTextureOrAtlas(texture, DiceSim.Theme.textures.resizeGrip) then
+        texture:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     end
+    texture:SetVertexColor(unpack(RESIZE_GRIP_COLOR))
+    grip.Texture = texture
+
+    local highlight = grip:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetAllPoints(grip)
+    if not DiceSim:ApplyTextureOrAtlas(highlight, DiceSim.Theme.textures.resizeGrip) then
+        highlight:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    end
+    highlight:SetVertexColor(1.00, 0.93, 0.60, 0.75)
+    grip:SetHighlightTexture(highlight, "ADD")
 
     local function SetGripState(self, hovered)
-        if options.azeriteResizeGrip then
-            DiceSim:SetAzeriteControlState(self, hovered and "hover" or "normal")
-        elseif self.Texture then
-            DiceSim:ApplyTextureOrAtlas(self.Texture, DiceSim.Theme.textures.resizeGrip)
-            self.Texture:SetVertexColor(unpack(hovered and DiceSim.Theme.colors.controlBorderHover or DiceSim.Theme.colors.accent))
+        if self.Texture then
+            self.Texture:SetVertexColor(unpack(hovered and RESIZE_GRIP_HOVER_COLOR or RESIZE_GRIP_COLOR))
         end
     end
 
-    grip:SetScript("OnMouseDown", function(self)
-        DiceSim:BringWindowToFront(frame)
-        if options.azeriteResizeGrip then
-            DiceSim:SetAzeriteControlState(self, "pressed")
-        else
-            SetGripState(self, true)
+    grip:SetScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" then
+            return
         end
+        DiceSim:BringWindowToFront(frame)
+        SetGripState(self, true)
         frame:StartSizing("BOTTOMRIGHT")
     end)
 

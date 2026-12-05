@@ -46,7 +46,7 @@ local function RaiseTourPanel(panel)
     panel:SetFrameStrata("FULLSCREEN_DIALOG")
     panel:SetFrameLevel(DiceSim.TutorialTour:GetFrameLevel() + 8)
     if panel.ResizeGrip then
-        panel.ResizeGrip:SetFrameLevel(panel:GetFrameLevel() + 20)
+        panel.ResizeGrip:SetFrameLevel(panel:GetFrameLevel() + (DiceSim.ResizeGripLevelOffset or 130))
     end
 end
 
@@ -56,7 +56,7 @@ local function RestoreTourPanels()
             panel:SetFrameStrata(state.strata or "DIALOG")
             panel:SetFrameLevel(state.level or 1)
             if panel.ResizeGrip then
-                panel.ResizeGrip:SetFrameLevel(panel:GetFrameLevel() + 20)
+                panel.ResizeGrip:SetFrameLevel(panel:GetFrameLevel() + (DiceSim.ResizeGripLevelOffset or 130))
             end
         end
     end

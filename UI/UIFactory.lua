@@ -7,7 +7,6 @@ DiceSim.UITextures = {
     dropdownOpen = DiceSim.Theme.textures.dropdownOpen,
     dropdownPressed = DiceSim.Theme.textures.dropdownPressed,
     dropdownPressedHover = DiceSim.Theme.textures.dropdownPressedHover,
-    divider = DiceSim.Theme.textures.divider,
     output = DiceSim.Theme.textures.output,
     minus = DiceSim.Theme.textures.minus,
     minusPressed = DiceSim.Theme.textures.minusHover,
@@ -1223,15 +1222,6 @@ end
 function DiceSim:CreateDivider(parent)
     local divider = CreateFrame("Frame", nil, parent)
     divider:SetSize(180, 10)
-
-    local texture = divider:CreateTexture(nil, "ARTWORK")
-    texture:SetPoint("CENTER")
-    texture:SetSize(290, 10)
-    self:ApplyTextureOrAtlas(texture, self.Theme.textures.divider)
-    texture:SetRotation(math.pi / 2)
-    texture:SetAlpha(1)
-    divider.Texture = texture
-
     return divider
 end
 

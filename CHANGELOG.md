@@ -1,5 +1,13 @@
 # DiceSim
 
+## [v1.1.1](https://github.com/Madam-Magicka/DiceSim/tree/v1.1.1) (2026-12-05)
+[Full Changelog](https://github.com/Madam-Magicka/DiceSim/compare/v1.1.0...v1.1.1) [Previous Releases](https://github.com/Madam-Magicka/DiceSim/releases)
+
+### Updated
+- Updated the add-on interface metadata for World of Warcraft Retail 12.1.5 (120105).
+- Matched the main and floating window resize grips to Arcanum's gold corner handle.
+- Removed divider atlas graphics across panels while preserving their spacing.
+
 ## [v1.1.0](https://github.com/Madam-Magicka/DiceSim/tree/v1.1.0) (2026-12-04)
 [Full Changelog](https://github.com/Madam-Magicka/DiceSim/compare/v1.0.0...v1.1.0) [Previous Releases](https://github.com/Madam-Magicka/DiceSim/releases)
 

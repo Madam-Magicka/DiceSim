@@ -42,7 +42,6 @@ function DiceSim:CreateMainFrame()
         minHeight = MAIN_HEIGHT,
         maxWidth = 2600,
         maxHeight = 1600,
-        azeriteResizeGrip = true,
         onResize = function()
             self:RefreshCanvas()
         end,
