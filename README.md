@@ -1,6 +1,6 @@
 # DiceSim
 
-`AI Assisted Development` | `Roleplay` | `Nonprofit`
+`Roleplay` | `Nonprofit`
 
 DiceSim is a tabletop-inspired roleplaying toolkit for **World of Warcraft** that turns the game into a virtual tabletop you can actually shape to fit your group's needs. It doesn't lock you into some fixed set of rules—instead, it gives you a flexible system for dice rolling, character management, combat tracking, and collaborative storytelling. You get a foundation that works with just about any tabletop RPG system you want to play.
 
@@ -91,4 +91,4 @@ With DiceSim, you get the tools of a real virtual tabletop, but you're in contro
 
 ## About Claude
 
-I'm using Claude (Anthropic's AI) as a coding partner: it helps write and review code and helps me run the open-source side (reviewing pull requests and so on). It doesn't make any of the art or content. Everything you see on the addon comes from Blizzard's game files.
+I'm using Claude (Anthropic's AI) as a coding partner: it helps write and review code and helps me run the open-source side (reviewing pull requests and so on). It does NOT vibe-code for me, nor write the entirety of the addon for me. But it does make production faster and debugging much easier. It doesn't make any of the art or content. Everything you see on the addon comes from Blizzard's game files. As such, the addon will forever remain \*\*nonprofit. \*\*
