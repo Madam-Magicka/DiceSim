@@ -1,8 +1,9 @@
 ## Interface: 120105
+## Interface-Camelot: 16001
 ## Title: DiceSim
 ## Notes: DnD-focused dice interface for World of Warcraft.
 ## Author: DiceSim
-## Version: 1.1.1
+## Version: 1.1.2
 ## IconTexture: Interface\AddOns\DiceSim\UI\BLPs\DiceSimLogo.blp
 ## SavedVariables: DiceSimDB
 
