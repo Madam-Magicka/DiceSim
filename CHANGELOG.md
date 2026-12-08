@@ -1,12 +1,5 @@
 # DiceSim
 
-## [v1.1.2](https://github.com/Madam-Magicka/DiceSim/tree/v1.1.2) (2026-12-06)
-[Full Changelog](https://github.com/Madam-Magicka/DiceSim/compare/v1.1.1...v1.1.2) [Previous Releases](https://github.com/Madam-Magicka/DiceSim/releases)
-
-### Compatibility
-- Added the Forever/Camelot interface declaration (16001) while retaining Retail support.
-- Bumped the add-on version to 1.1.2.
-
 ## [v1.1.1](https://github.com/Madam-Magicka/DiceSim/tree/v1.1.1) (2026-12-05)
 [Full Changelog](https://github.com/Madam-Magicka/DiceSim/compare/v1.1.0...v1.1.1) [Previous Releases](https://github.com/Madam-Magicka/DiceSim/releases)
 
