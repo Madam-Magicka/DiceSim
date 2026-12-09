@@ -96,6 +96,7 @@ local function EncodeAffectList(affects)
             affect.details,
             affect.appliesTo,
             affect.modifier,
+            affect.border,
         }))
     end
 
@@ -115,6 +116,7 @@ local function DecodeAffectList(value)
                 details = fields[4],
                 appliesTo = fields[5],
                 modifier = tonumber(fields[6]) or 0,
+                border = fields[7],
             })
         end
     end
@@ -224,13 +226,13 @@ function DiceSim:SerializeSheetState(data)
 
     local buffs = {}
     for _, affect in ipairs((data.affects and data.affects.buffs) or {}) do
-        table.insert(buffs, JoinEscaped({ affect.icon, affect.name, affect.details, affect.appliesTo, affect.modifier }))
+        table.insert(buffs, JoinEscaped({ affect.icon, affect.name, affect.details, affect.appliesTo, affect.modifier, affect.border }))
     end
     table.insert(sections, "bf=" .. table.concat(buffs, ";"))
 
     local debuffs = {}
     for _, affect in ipairs((data.affects and data.affects.debuffs) or {}) do
-        table.insert(debuffs, JoinEscaped({ affect.icon, affect.name, affect.details, affect.appliesTo, affect.modifier }))
+        table.insert(debuffs, JoinEscaped({ affect.icon, affect.name, affect.details, affect.appliesTo, affect.modifier, affect.border }))
     end
     table.insert(sections, "db=" .. table.concat(debuffs, ";"))
 
@@ -299,6 +301,7 @@ function DiceSim:DeserializeSheetState(payload)
                     details = fields[3],
                     appliesTo = fields[4],
                     modifier = tonumber(fields[5]) or 0,
+                    border = fields[6],
                 })
             end
         end

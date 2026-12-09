@@ -19,7 +19,7 @@ local function IsNeutralDefaultSheet(data)
 
     for _, statData in ipairs(data.stats) do
         local value = tonumber(statData.value) or 0
-        if value ~= 0 and value ~= 10 then
+        if value ~= 0 then
             return false
         end
     end

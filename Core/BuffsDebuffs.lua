@@ -62,12 +62,6 @@ function DiceSim:ConfigureAffectIcon(icon, strip)
         if icon.Texture then
             icon.Texture:SetSize(strip.IconSize - 4, strip.IconSize - 4)
         end
-        if icon.PortraitRing then
-            icon.PortraitRing:SetSize(strip.IconSize + 4, strip.IconSize + 4)
-        end
-        if icon.PortraitRingHover then
-            icon.PortraitRingHover:SetSize(strip.IconSize + 8, strip.IconSize + 8)
-        end
     end
     if strip.HideIconBackdrop then
         if icon.SetBackdrop then
@@ -80,9 +74,6 @@ function DiceSim:ConfigureAffectIcon(icon, strip)
             self.ShadowTexture:SetTexCoord(self.Texture:GetTexCoord())
             self.ShadowTexture:SetSize(self.Texture:GetWidth(), self.Texture:GetHeight())
             self.ShadowTexture:SetAlpha(0.8)
-        end
-        if self.PortraitRingHover then
-            self.PortraitRingHover:SetAlpha(0.85)
         end
         if not self.AffectStrip.HideIconBackdrop then
             if self.AffectStrip.RemoveMode then
@@ -108,9 +99,6 @@ function DiceSim:ConfigureAffectIcon(icon, strip)
     icon:SetScript("OnLeave", function(self)
         if self.ShadowTexture then
             self.ShadowTexture:SetAlpha(0)
-        end
-        if self.PortraitRingHover then
-            self.PortraitRingHover:SetAlpha(0)
         end
         if not self.AffectStrip.HideIconBackdrop then
             self:SetBackdropBorderColor(unpack(DiceSim.Theme.colors.controlBorder))
@@ -149,6 +137,14 @@ function DiceSim:AddAffectIcon(strip, data)
     if data and data.icon then
         self:ApplyTextureOrAtlas(icon.Texture, data.icon)
     end
+    local border = icon:CreateTexture(nil, "OVERLAY")
+    border:SetAllPoints(icon)
+    if data and data.border then
+        self:ApplyTextureOrAtlas(border, data.border)
+    else
+        border:Hide()
+    end
+    icon.BorderTexture = border
     self:ConfigureAffectIcon(icon, strip)
     self:RefreshAffectStrip(strip)
     return icon
@@ -191,6 +187,7 @@ function DiceSim:GetAffectStripData(strip)
             table.insert(data, {
                 type = icon.AffectData.type,
                 icon = icon.AffectData.icon,
+                border = icon.AffectData.border,
                 name = icon.AffectData.name,
                 details = icon.AffectData.details,
                 appliesTo = icon.AffectData.appliesTo,

@@ -12,10 +12,7 @@ DiceSim.MINIMIZED_HEIGHT = 54
 
 -- Character constants
 DiceSim.CHARACTER_STAT_MIN = 0
-DiceSim.CHARACTER_STAT_MAX = 999
 DiceSim.CHARACTER_DEFAULT_STAT = 0
-DiceSim.CHARACTER_POINT_BUDGET = 0
-DiceSim.DEFAULT_SHEET_VERSION = 4
 DiceSim.CHARACTER_STATS = { "STR", "DEX", "CON", "INT", "WIS", "CHA" }
 DiceSim.DEFAULT_SHEET_METRICS = {
     hp = { value = 0, max = 0 },
@@ -104,6 +101,15 @@ DiceSim.FALLBACK_AFFECT_ICON_OPTIONS = {
     { icon = "Interface\\Icons\\Spell_Shadow_ShadowBolt", label = "Shadow" },
     { icon = "Interface\\Icons\\Spell_Holy_HealingAura", label = "Healing" },
     { icon = "Interface\\Icons\\Spell_Nature_HealingTouch", label = "Nature" },
+}
+
+DiceSim.AFFECT_BORDER_OPTIONS = {
+    { label = "Gold", value = "loottoast-itemborder-gold" },
+    { label = "Poison", value = "UI-Debuff-Border-Poison-Icon" },
+    { label = "Magic", value = "UI-Debuff-Border-Magic-Icon" },
+    { label = "Bleed", value = "UI-Debuff-Border-Bleed-Icon" },
+    { label = "Disease", value = "UI-Debuff-Border-Disease-Icon" },
+    { label = "Curse", value = "UI-Debuff-Border-Curse-Icon" },
 }
 
 DiceSim.PORTRAIT_RING_OPTIONS = {
@@ -215,10 +221,7 @@ MAIN_FRAME_HEIGHT = DiceSim.MAIN_HEIGHT
 MINIMIZED_WIDTH = DiceSim.MINIMIZED_WIDTH
 MINIMIZED_HEIGHT = DiceSim.MINIMIZED_HEIGHT
 CHARACTER_STAT_MIN = DiceSim.CHARACTER_STAT_MIN
-CHARACTER_STAT_MAX = DiceSim.CHARACTER_STAT_MAX
 CHARACTER_DEFAULT_STAT = DiceSim.CHARACTER_DEFAULT_STAT
-CHARACTER_POINT_BUDGET = DiceSim.CHARACTER_POINT_BUDGET
-DEFAULT_SHEET_VERSION = DiceSim.DEFAULT_SHEET_VERSION
 CHARACTER_STATS = DiceSim.CHARACTER_STATS
 DEFAULT_SHEET_METRICS = DiceSim.DEFAULT_SHEET_METRICS
 RAID_MARKERS = DiceSim.RAID_MARKERS
@@ -227,6 +230,7 @@ PANEL_TYPES = DiceSim.PANEL_TYPES
 DICE_OPTIONS = DiceSim.DICE_OPTIONS
 EFFECT_DICE_OPTIONS = DiceSim.EFFECT_DICE_OPTIONS
 FALLBACK_AFFECT_ICON_OPTIONS = DiceSim.FALLBACK_AFFECT_ICON_OPTIONS
+AFFECT_BORDER_OPTIONS = DiceSim.AFFECT_BORDER_OPTIONS
 PORTRAIT_RING_OPTIONS = DiceSim.PORTRAIT_RING_OPTIONS
 CLASS_OPTIONS = DiceSim.CLASS_OPTIONS
 CANVAS_BACKGROUND_OPTIONS = DiceSim.CANVAS_BACKGROUND_OPTIONS

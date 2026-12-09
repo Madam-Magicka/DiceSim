@@ -43,28 +43,17 @@ function DiceSim:CreatePlaceholderIcon(parent, index)
     hover:SetAlpha(0)
     icon.ShadowTexture = hover
 
-    local ring = icon:CreateTexture(nil, "OVERLAY", nil, 2)
-    ring:SetPoint("CENTER")
-    ring:SetSize(30, 30)
-    self:ApplyTextureOrAtlas(ring, "Artifacts-PerkRing-Final")
-    icon.PortraitRing = ring
-
-    local ringHover = icon:CreateTexture(nil, "OVERLAY", nil, 3)
-    ringHover:SetPoint("CENTER")
-    ringHover:SetSize(34, 34)
-    self:ApplyTextureOrAtlas(ringHover, "Artifacts-PerkRing-Final")
-    ringHover:SetBlendMode("ADD")
-    ringHover:SetVertexColor(1.0, 0.74, 0.22, 0.9)
-    ringHover:SetAlpha(0)
-    icon.PortraitRingHover = ringHover
-
     icon:SetScript("OnEnter", function(self)
         self.ShadowTexture:SetAlpha(0.8)
-        self.PortraitRingHover:SetAlpha(0.85)
+        if not self.AffectStrip.HideIconBackdrop then
+            self:SetBackdropBorderColor(unpack(DiceSim.Theme.colors.controlBorderHover))
+        end
     end)
     icon:SetScript("OnLeave", function(self)
         self.ShadowTexture:SetAlpha(0)
-        self.PortraitRingHover:SetAlpha(0)
+        if not self.AffectStrip.HideIconBackdrop then
+            self:SetBackdropBorderColor(unpack(DiceSim.Theme.colors.controlBorder))
+        end
     end)
 
     return icon
@@ -295,11 +284,6 @@ function DiceSim:RefreshDiceTargets()
     self.DiceTargetField.Options = self:GetTargetOptions()
 end
 
-function DiceSim:GetAttributeCost(value)
-    value = Clamp(tonumber(value) or CHARACTER_STAT_MIN, CHARACTER_STAT_MIN, CHARACTER_STAT_MAX)
-    return value
-end
-
 function DiceSim:GetDefaultSheetMetric(metric)
     local defaults = self.DEFAULT_SHEET_METRICS or DEFAULT_SHEET_METRICS or {}
     local config = defaults[metric] or {}
@@ -308,45 +292,18 @@ function DiceSim:GetDefaultSheetMetric(metric)
     return value, maximum
 end
 
-function DiceSim:GetSheetPointBudget()
-    DiceSimDB = DiceSimDB or {}
-    if not DiceSimDB.ImportedDiceSystem and DiceSimDB.DefaultSheetVersion ~= DEFAULT_SHEET_VERSION then
-        local savedBudget = tonumber(DiceSimDB.SheetPointBudget)
-        if savedBudget == nil then
-            DiceSimDB.SheetPointBudget = CHARACTER_POINT_BUDGET
-        end
-        DiceSimDB.DefaultSheetVersion = DEFAULT_SHEET_VERSION
-    end
-
-    local budget = CHARACTER_POINT_BUDGET
-    if DiceSimDB and DiceSimDB.SheetPointBudget then
-        budget = tonumber(DiceSimDB.SheetPointBudget) or budget
-    end
-    return Clamp(math.floor(budget), 0, 999)
-end
-
-function DiceSim:SetSheetPointBudget(value)
-    DiceSimDB = DiceSimDB or {}
-    DiceSimDB.SheetPointBudget = Clamp(math.floor(tonumber(value) or CHARACTER_POINT_BUDGET), 0, 999)
-    return DiceSimDB.SheetPointBudget
-end
-
-function DiceSim:AdjustSheetPointBudget(delta)
-    if not self:CanEditSheet(self.SheetPanel and self.SheetPanel.Unit or "player") then
-        return
-    end
-    self:SetSheetPointBudget(self:GetSheetPointBudget() + (tonumber(delta) or 0))
-    self:RefreshSheetMath()
-end
-
 local function ParseSheetMetricValue(value, fallbackMax)
     local text = tostring(value or "")
-    local currentText, maxText = string.match(text, "^%s*(%-?%d+)%s*/%s*(%d+)%s*$")
-    local current = tonumber(currentText or text) or 0
-    local maximum = tonumber(maxText) or tonumber(fallbackMax) or 100
+    local slash = string.find(text, "/", 1, true)
+    local currentText = slash and string.sub(text, 1, slash - 1) or text
+    local maxText = slash and string.sub(text, slash + 1) or nil
+    currentText = string.match(currentText, "^%s*(.-)%s*$")
+    maxText = maxText and string.match(maxText, "^%s*(.-)%s*$") or nil
 
-    maximum = Clamp(math.floor(maximum), 0, 999)
-    current = maximum > 0 and Clamp(math.floor(current), 0, maximum) or 0
+    local current = tonumber(currentText) or 0
+    local maximum = tonumber(maxText) or tonumber(fallbackMax) or 100
+    maximum = math.max(0, maximum)
+    current = maximum > 0 and Clamp(current, 0, maximum) or current
 
     return current, maximum
 end
@@ -414,31 +371,15 @@ function DiceSim:RefreshSheetMath()
         return
     end
     local stats = {}
-    local spent = 0
     for _, row in ipairs(self.SheetPanel.StatRows or {}) do
         local statName = row.NameInput and row.NameInput:GetText() or ""
         local input = row.ValueInput
-        local value = Clamp(tonumber(input and input:GetText()) or CHARACTER_STAT_MIN, CHARACTER_STAT_MIN, CHARACTER_STAT_MAX)
-        if statName ~= "" then
+        local value = tonumber(input and input:GetText())
+        if statName ~= "" and value ~= nil then
             stats[statName] = value
         end
-        spent = spent + self:GetAttributeCost(value)
-    end
-    local pointBudget = self:GetSheetPointBudget()
-    local remaining = pointBudget - spent
-    if remaining >= 0 then
-        for _, row in ipairs(self.SheetPanel.StatRows or {}) do
-            if row.ValueInput then
-                row.ValueInput.LastValidValue = tostring(tonumber(row.ValueInput:GetText()) or CHARACTER_STAT_MIN)
-            end
-        end
-    end
-    if self.SheetPanel.PointBudgetText then
-        local color = remaining < 0 and "|cffff6060" or "|cff9ee8a5"
-        self.SheetPanel.PointBudgetText:SetText(color .. "Points: " .. remaining .. "/" .. pointBudget .. "|r")
     end
     self.SheetPanel.CurrentStats = stats
-    self.SheetPanel.PointsSpent = spent
     if self.SaveCurrentSheetData then
         self:SaveCurrentSheetData()
     end

@@ -1,5 +1,19 @@
 # DiceSim
 
+## [v1.1.2](https://github.com/Madam-Magicka/DiceSim/tree/v1.1.2) (2026-12-08)
+[Full Changelog](https://github.com/Madam-Magicka/DiceSim/compare/v1.1.1...v1.1.2) [Previous Releases](https://github.com/Madam-Magicka/DiceSim/releases)
+
+### Added
+- Added selectable Poison, Magic, Bleed, Disease, Curse, and Gold borders to buff and debuff icons.
+
+### Improved
+- Updated Event Log, Sheet, Dice, DM, and Roll button artwork, including hover and pressed states, and aligned their sizing.
+- Made modular metric inputs accept a single value or current/maximum values without D&D-specific limits.
+- Refined square buff and debuff icons, section headings, and the rounded horizontal slider; removed the tutorial's dimming layer.
+
+### Compatibility
+- Added the Forever/Camelot interface declaration (16001) alongside Retail (120105).
+
 ## [v1.1.1](https://github.com/Madam-Magicka/DiceSim/tree/v1.1.1) (2026-12-05)
 [Full Changelog](https://github.com/Madam-Magicka/DiceSim/compare/v1.1.0...v1.1.1) [Previous Releases](https://github.com/Madam-Magicka/DiceSim/releases)
 

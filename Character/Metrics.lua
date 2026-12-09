@@ -27,7 +27,7 @@ local function UpdateMetricBar(bar)
     end
 
     local maximum = math.max(0, tonumber(bar.MetricMax) or 100)
-    local current = maximum > 0 and Clamp(tonumber(bar.MetricValue) or maximum, 0, maximum) or 0
+    local current = maximum > 0 and Clamp(tonumber(bar.MetricValue) or maximum, 0, maximum) or (tonumber(bar.MetricValue) or 0)
     bar.MetricValue = current
     bar.MetricMax = maximum
     local fraction = maximum > 0 and (current / maximum) or 0
@@ -42,7 +42,7 @@ local function UpdateMetricBar(bar)
     end
 
     if bar.Text then
-        bar.Text:SetText(math.floor(current + 0.5) .. "/" .. math.floor(maximum + 0.5))
+        bar.Text:SetText(string.format("%g/%g", current, maximum))
     end
 
     if bar.LinkedMetricBars then

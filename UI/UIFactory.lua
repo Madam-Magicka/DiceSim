@@ -241,12 +241,10 @@ local function GetTrayButtonAtlasSet(theme, icon, tooltip)
     end
 
     if tooltip == "Minimize" then
-        return {
-            normal = theme.textures.redCondense,
-            hover = theme.textures.redCondense,
-            pressed = theme.textures.redCondensePressed,
-            disabled = theme.textures.redCondenseDisabled,
-        }
+        local normal = DiceSim.IsForeverClient and theme.textures.redMiniCondense or theme.textures.redCondense
+        local pressed = DiceSim.IsForeverClient and theme.textures.redMiniCondensePressed or theme.textures.redCondensePressed
+        local disabled = DiceSim.IsForeverClient and theme.textures.redMiniCondenseDisabled or theme.textures.redCondenseDisabled
+        return { normal = normal, hover = normal, pressed = pressed, disabled = disabled }
     end
 
     if tooltip == "Expand" or tooltip == "Fit Screen" then
@@ -560,7 +558,9 @@ LayoutTrayButtonIcon = function(button, offsetX, offsetY)
     if button.Icon then
         button.Icon:ClearAllPoints()
         button.Icon:SetPoint("CENTER", offsetX, offsetY)
-        button.Icon:SetSize(button.IconSize or DiceSim.Theme.sizes.icon, button.IconSize or DiceSim.Theme.sizes.icon)
+        local size = button.IconSize or DiceSim.Theme.sizes.icon
+        local scale = button.IconScale or 1
+        button.Icon:SetSize(size * scale, size * scale)
     end
 end
 
@@ -640,13 +640,20 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
     button.Icon = texture
     button.IconSize = theme.sizes.icon
 
-    local azeriteControl = tooltip == "Exit" or tooltip == "Minimize" or tooltip == "Expand" or tooltip == "Fit Screen" or tooltip == "Settings"
+    local isWindowControl = tooltip == "Exit" or tooltip == "Minimize" or tooltip == "Expand" or tooltip == "Fit Screen" or tooltip == "Settings"
+    if isWindowControl and tooltip ~= "Settings" then
+        button:SetHighlightAtlas(theme.textures.redButtonHighlight, "ADD")
+        button.HasNativeHoverHighlight = true
+    end
+    local azeriteControl = false
     local atlasSet
     if not azeriteControl then
         atlasSet = GetTrayButtonAtlasSet(theme, icon, tooltip)
     end
     local symbol = not azeriteControl and not atlasSet and GetTrayButtonSymbol(icon, tooltip)
-
+    if tooltip == "Settings" then
+        symbol = nil
+    end
     if azeriteControl then
         self:SkinAzeriteControl(button)
         local iconAtlas = GetAzeriteControlAtlas(theme, tooltip)
@@ -762,7 +769,6 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
         self.HoverTexture:SetVertexColor(0.12, 0.08, 0.04, 1)
     end
     button:SyncIconHover()
-
     button:SetScript("OnEnter", function(self)
         if not self.IsAssetButton then
             if self.AzeriteControl then
@@ -771,6 +777,8 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
                 if not self.SymbolLines then
                     self.HoverTexture:SetAlpha(0.42)
                 end
+                SetTrayButtonIconColor(self, unpack(theme.colors.accent))
+            elseif self.UseGoldHoverTint then
                 SetTrayButtonIconColor(self, unpack(theme.colors.accent))
             end
         end
@@ -784,9 +792,14 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
             self.HoverTexture:SetAlpha(0)
             if self.AzeriteControl then
                 DiceSim:SetAzeriteControlState(self, "normal")
-            elseif not SetTrayButtonAtlasState(self, "normal") then
+            elseif not SetTrayButtonAtlasState(self, self.IsAtlasActive and "active" or "normal") then
                 SetTrayButtonIconColor(self, 1, 1, 1, 1)
             end
+            if self.UseGoldHoverTint then
+                SetTrayButtonIconColor(self, 1, 1, 1, 1)
+            end
+            self.IconScale = 1
+            LayoutTrayButtonIcon(self)
         end
         GameTooltip:Hide()
     end)
@@ -804,6 +817,14 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
             if not self.SymbolLines then
                 self.HoverTexture:SetAlpha(0.62)
             end
+        else
+            if self.UseGoldHoverTint then
+                SetTrayButtonIconColor(self, unpack(theme.colors.accent))
+            end
+            if self.ShrinkOnPress then
+                self.IconScale = 0.92
+                LayoutTrayButtonIcon(self, 1, -1)
+            end
         end
     end)
 
@@ -815,10 +836,20 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
         if self.AzeriteControl then
             LayoutTrayButtonIcon(self)
             DiceSim:SetAzeriteControlState(self, self:IsMouseOver() and "hover" or "normal")
-        elseif not SetTrayButtonAtlasState(self, "hover") then
+        elseif not SetTrayButtonAtlasState(self, self:IsMouseOver() and "hover" or (self.IsAtlasActive and "active" or "normal")) then
             LayoutTrayButtonIcon(self)
             if not self.SymbolLines then
                 self.HoverTexture:SetAlpha(0.42)
+            end
+        else
+            self.IconScale = 1
+            LayoutTrayButtonIcon(self)
+            if self.UseGoldHoverTint then
+                if self:IsMouseOver() then
+                    SetTrayButtonIconColor(self, unpack(theme.colors.accent))
+                else
+                    SetTrayButtonIconColor(self, 1, 1, 1, 1)
+                end
             end
         end
     end)
@@ -835,9 +866,11 @@ function DiceSim:CreateTrayButton(parent, name, icon, tooltip)
         if self.HoverTexture then
             self.HoverTexture:SetAlpha(0)
         end
+        self.IconScale = 1
+        LayoutTrayButtonIcon(self)
     end)
     button:HookScript("OnEnable", function(self)
-        SetTrayButtonAtlasState(self, "normal")
+        SetTrayButtonAtlasState(self, self.IsAtlasActive and "active" or "normal")
     end)
 
     return button
@@ -1157,8 +1190,8 @@ end
 
 function DiceSim:CreateInputBox(parent, width, height)
     local input = CreateBlizzardSearchStyledInput(self, parent, width, height, false)
-    input:SetNumeric(true)
-    input:SetMaxLetters(3)
+    input:SetNumeric(false)
+    input:SetMaxLetters(32)
     input:SetJustifyH("CENTER")
     input:SetFontObject(GameFontHighlight)
     input:SetText("0")
@@ -1355,13 +1388,41 @@ function DiceSim:CreateHorizontalIconStrip(parent)
     scrollBar:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", 3, 1)
     scrollBar:SetPoint("BOTTOMRIGHT", strip, "BOTTOMRIGHT", -3, 1)
     scrollBar:SetHeight(10)
-    scrollBar:SetThumbTexture(theme.textures.solid)
-    if scrollBar:GetThumbTexture() then
-        scrollBar:GetThumbTexture():SetSize(28, 8)
-        scrollBar:GetThumbTexture():SetVertexColor(unpack(theme.colors.accent))
-        scrollBar:GetThumbTexture():SetAlpha(0.95)
+    local function CreateRoundedBar(parent, layer, color, height)
+        local bar = {}
+        bar.Left = parent:CreateTexture(nil, layer)
+        bar.Left:SetTexture("Interface\\COMMON\\Indicator-Green")
+        bar.Left:SetSize(height, height)
+        bar.Left:SetVertexColor(unpack(color))
+        bar.Left:SetAlpha(0.9)
+
+        bar.Right = parent:CreateTexture(nil, layer)
+        bar.Right:SetTexture("Interface\\COMMON\\Indicator-Green")
+        bar.Right:SetSize(height, height)
+        bar.Right:SetVertexColor(unpack(color))
+        bar.Right:SetAlpha(0.9)
+
+        bar.Middle = parent:CreateTexture(nil, layer)
+        bar.Middle:SetTexture(theme.textures.solid)
+        bar.Middle:SetVertexColor(unpack(color))
+        bar.Middle:SetAlpha(0.9)
+        return bar
     end
-    self:ApplyBackdrop(scrollBar, { 0.030, 0.022, 0.014, 0.62 }, theme.colors.insetBorder, 1)
+
+    local track = CreateRoundedBar(scrollBar, "BACKGROUND", { 0.20, 0.15, 0.08, 1 }, 8)
+    track.Left:SetPoint("LEFT", scrollBar, "LEFT", 0, 0)
+    track.Right:SetPoint("RIGHT", scrollBar, "RIGHT", 0, 0)
+    track.Middle:SetPoint("LEFT", track.Left, "CENTER", 0, 0)
+    track.Middle:SetPoint("RIGHT", track.Right, "CENTER", 0, 0)
+    track.Middle:SetHeight(8)
+
+    scrollBar:SetThumbTexture("Interface\\AddOns\\DiceSim\\UI\\Textures\\DiceSimSliderThumb.tga")
+    local thumb = scrollBar:GetThumbTexture()
+    if thumb then
+        thumb:SetSize(24, 12)
+        thumb:SetVertexColor(1, 1, 1, 1)
+        thumb:SetAlpha(1)
+    end
     scrollBar:SetMinMaxValues(0, 96)
     scrollBar:SetValueStep(8)
     scrollBar:SetObeyStepOnDrag(true)

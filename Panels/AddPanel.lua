@@ -24,7 +24,23 @@ function DiceSim:CreateAddPanel(parent, anchor)
     panel.ScrollFrame = scrollFrame
     panel.Content = content
 
-    local symbols = CreateLabel(content, "Symbols")
+    local function CreateSectionTitle(text)
+        local row = CreateFrame("Frame", nil, content)
+        row:SetSize(236, 26)
+
+        local art = row:CreateTexture(nil, "BACKGROUND")
+        self:ApplyTextureOrAtlas(art, "UI-Character-Info-Title")
+        art:SetSize(190, 32)
+        art:SetPoint("CENTER", row, "CENTER")
+
+        local title = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        title:SetPoint("CENTER", row, "CENTER")
+        title:SetWidth(190)
+        title:SetText(text)
+        return row
+    end
+
+    local symbols = CreateSectionTitle("Symbols")
     symbols:SetPoint("TOP", content, "TOP", 0, 0)
 
     local previousMarker
@@ -48,7 +64,7 @@ function DiceSim:CreateAddPanel(parent, anchor)
     local symbolsDivider = CreateDivider(content)
     symbolsDivider:SetPoint("TOP", content, "TOP", 0, -106)
 
-    local numbersLabel = CreateLabel(content, "Numbers")
+    local numbersLabel = CreateSectionTitle("Numbers")
     numbersLabel:SetPoint("TOP", symbolsDivider, "BOTTOM", 0, -10)
 
     local numberButtonSize = self.Theme.sizes.iconButton
@@ -71,7 +87,7 @@ function DiceSim:CreateAddPanel(parent, anchor)
     local numbersDivider = CreateDivider(content)
     numbersDivider:SetPoint("TOP", numbersLabel, "BOTTOM", 0, -132)
 
-    local panelsLabel = CreateLabel(content, "Panels")
+    local panelsLabel = CreateSectionTitle("Panels")
     panelsLabel:SetPoint("TOP", numbersDivider, "BOTTOM", 0, -10)
 
     local enemy = CreatePanelButton(content, "Add Enemy Panel")
@@ -101,7 +117,7 @@ function DiceSim:CreateAddPanel(parent, anchor)
     local panelsDivider = CreateDivider(content)
     panelsDivider:SetPoint("TOP", neutral, "BOTTOM", 0, -12)
 
-    local backgroundsLabel = CreateLabel(content, "Backgrounds")
+    local backgroundsLabel = CreateSectionTitle("Backgrounds")
     backgroundsLabel:SetPoint("TOP", panelsDivider, "BOTTOM", 0, -10)
 
     local backgrounds = CreateDropdownField(content, "Background", CANVAS_BACKGROUND_OPTIONS, function(value, option)

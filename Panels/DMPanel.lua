@@ -6,6 +6,19 @@ local ANNOUNCEMENT_POPUP_MAX_HEIGHT = 560
 local ANNOUNCEMENT_PAGE_BYTE_LIMIT = 180
 local ANNOUNCEMENT_MAX_BYTES = ANNOUNCEMENT_PAGE_BYTE_LIMIT * 3
 
+local function SetDMButtonAtlas(button, normal, pressed, hover, disabled)
+    button.UseGoldHoverTint = true
+    button.ShrinkOnPress = true
+    button.AtlasSet = { normal = normal, hover = hover or normal, pressed = pressed or normal, disabled = disabled or normal }
+    button.IconAtlas = normal
+    DiceSim:ApplyTextureOrAtlas(button.Icon, normal, false)
+    button:SetSize(DiceSim.Theme.sizes.toolbarButton, DiceSim.Theme.sizes.toolbarButton)
+    button:SetIconSize(DiceSim.Theme.sizes.toolbarIcon)
+    if button.SyncIconHover then
+        button:SyncIconHover()
+    end
+end
+
 local function SplitAnnouncement(text)
     local words, pages, current = {}, {}, ""
     for word in string.gmatch(text, "%S+") do
@@ -204,6 +217,9 @@ function DiceSim:CreateDMPanel(parent, anchor)
     toolRow:SetPoint("TOP", title, "BOTTOM", 0, -18)
 
     local announce = CreateTrayButton(toolRow, "DiceSimRaidAnnounceButton", self.Theme.textures.raidAnnounce, "Raid Announce")
+    announce:SetSize(40, 40)
+    announce:SetIconSize(34)
+    SetDMButtonAtlas(announce, self.Theme.textures.raidAnnounce)
     announce:SetPoint("LEFT", toolRow, "LEFT", 0, 0)
     announce:SetScript("OnClick", function()
         panel.AnnounceInput:SetShown(not panel.AnnounceInput:IsShown())
@@ -231,6 +247,9 @@ function DiceSim:CreateDMPanel(parent, anchor)
     panel.AnnounceInput = announceInput
 
     local player = CreateTrayButton(toolRow, "DiceSimDMRosterButton", self.Theme.textures.roster, "Add/Remove Player")
+    player:SetSize(40, 40)
+    player:SetIconSize(34)
+    SetDMButtonAtlas(player, self.Theme.textures.roster, self.Theme.textures.rosterInactive, self.Theme.textures.roster, self.Theme.textures.rosterInactive)
     player:SetPoint("LEFT", announce, "RIGHT", 6, 0)
     player:EnableMouse(true)
     player:SetScript("OnClick", function()
@@ -238,6 +257,9 @@ function DiceSim:CreateDMPanel(parent, anchor)
     end)
 
     local rank = CreateTrayButton(toolRow, "DiceSimDMAssistantButton", self.Theme.textures.promote, "Promote/Demote")
+    rank:SetSize(40, 40)
+    rank:SetIconSize(34)
+    SetDMButtonAtlas(rank, self.Theme.textures.promote)
     rank:SetPoint("LEFT", player, "RIGHT", 6, 0)
     rank:EnableMouse(true)
     rank:SetScript("OnClick", function()
@@ -247,8 +269,8 @@ function DiceSim:CreateDMPanel(parent, anchor)
     local rounds = CreateTrayButton(toolRow, "DiceSimDMRoundsButton", self.Theme.textures.rounds, "Rounds")
     rounds:SetPoint("LEFT", rank, "RIGHT", 6, 0)
     rounds:SetSize(40, 40)
-    rounds:SetIconSize(31)
-    self:ApplyTextureOrAtlas(rounds.Icon, self.Theme.textures.rounds)
+    rounds:SetIconSize(34)
+    SetDMButtonAtlas(rounds, "GM-icon-countdown", "GM-icon-countdown-hover", "GM-icon-countdown-hover")
     rounds:SetScript("OnClick", function()
         self:ToggleRoundsTracker()
     end)
@@ -256,8 +278,8 @@ function DiceSim:CreateDMPanel(parent, anchor)
     local progress = CreateTrayButton(toolRow, "DiceSimDMProgressButton", "Flag-2", "Progress Bar")
     progress:SetPoint("LEFT", rounds, "RIGHT", 6, 0)
     progress:SetSize(40, 40)
-    progress:SetIconSize(31)
-    self:ApplyTextureOrAtlas(progress.Icon, "Flag-2")
+    progress:SetIconSize(34)
+    SetDMButtonAtlas(progress, self.Theme.textures.progress)
     progress:SetScript("OnClick", function()
         self:ToggleProgressTracker()
     end)

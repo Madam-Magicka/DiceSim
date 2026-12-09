@@ -224,6 +224,12 @@ function DiceSim:ToggleSettingsPanel()
     end
 
     self.SettingsPanel:SetShown(not self.SettingsPanel:IsShown())
+    if self.SettingsButton and self.SettingsButton.AtlasSet then
+        self.SettingsButton.IsAtlasActive = self.SettingsPanel:IsShown()
+        local state = self.SettingsButton.IsAtlasActive and "active"
+            or (self.SettingsButton:IsMouseOver() and "hover" or "normal")
+        self:ApplyTextureOrAtlas(self.SettingsButton.Icon, self.SettingsButton.AtlasSet[state], false)
+    end
     if self.SettingsPanel:IsShown() then
         self:RefreshSettingsPanel()
         self:BringWindowToFront(self.SettingsPanel)

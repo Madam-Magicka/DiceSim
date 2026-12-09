@@ -121,7 +121,7 @@ function DiceSim:GetSheetHPForUnit(unit)
     local hp = self:GetSheetMetricValue("hp")
     local _, defaultHpMax = self:GetDefaultSheetMetric("hp")
     local hpMax = self.GetSheetMetricMax and self:GetSheetMetricMax("hp") or defaultHpMax
-    if hp and hp > 0 then
+    if hp ~= nil then
         return hp, hpMax
     end
 
@@ -129,7 +129,7 @@ function DiceSim:GetSheetHPForUnit(unit)
     local profile = profileName and self:GetSheetProfileStore()[profileName]
     hp = profile and profile.metrics and tonumber(profile.metrics.hp)
     hpMax = profile and profile.metrics and tonumber(profile.metrics.hpMax) or defaultHpMax
-    if hp and hp > 0 then
+    if hp ~= nil then
         return hp, hpMax
     end
 

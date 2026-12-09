@@ -553,8 +553,6 @@ function DiceSim:ApplyDiceSystemSheetDefaults()
     local defaultArmor, defaultArmorMax = self:GetDefaultSheetMetric("armor")
 
     if system then
-        self:SetSheetPointBudget(system.pointBudget or system.points or CHARACTER_POINT_BUDGET)
-
         local metrics = type(system.metrics) == "table" and system.metrics or system
         local hp, hpMax = GetMetricDefault(metrics.hp, defaultHp, defaultHpMax)
         local energy, energyMax = GetMetricDefault(metrics.energy, defaultEnergy, defaultEnergyMax)
@@ -564,7 +562,6 @@ function DiceSim:ApplyDiceSystemSheetDefaults()
         self:SetSheetMetricValue("energy", energy, energyMax)
         self:SetSheetMetricValue("armor", armor, armorMax)
     else
-        self:SetSheetPointBudget(CHARACTER_POINT_BUDGET)
         self:SetSheetMetricValue("hp", defaultHp, defaultHpMax)
         self:SetSheetMetricValue("energy", defaultEnergy, defaultEnergyMax)
         self:SetSheetMetricValue("armor", defaultArmor, defaultArmorMax)

@@ -1,5 +1,8 @@
 local DiceSim = _G.DiceSim
 
+local _, _, _, interfaceVersion = GetBuildInfo()
+DiceSim.IsForeverClient = tonumber(interfaceVersion) == 16001
+
 DiceSim.Theme = {
     colors = {
         frameBg = { 0.030, 0.024, 0.018, 0.98 },
@@ -24,6 +27,8 @@ DiceSim.Theme = {
     sizes = {
         iconButton = 36,
         icon = 26,
+        toolbarButton = 40,
+        toolbarIcon = 30,
         smallIconButton = 28,
         smallIcon = 20,
         resizeGrip = 26,
@@ -85,14 +90,18 @@ DiceSim.Theme = {
         redButton = "UI-DialogBox-Button-Up",
         redButtonDisabled = "UI-DialogBox-Button-Up",
         redButtonPressed = "UI-DialogBox-Button-Down",
-        redButtonHighlight = "UI-DialogBox-Button-Highlight",
+        redButtonHighlight = "128-RedButton-ArrowDown-Highlight",
         topAdd = "communities-icon-addgroupplus",
         sessionIcon = "QuestSharing-DialogIcon",
         dmIcon = "poi-nzothvision",
         eventLogIcon = "lorewalking-map-icon",
         sheetIcon = "housing-map-deed",
-        diceIcon = "charactercreate-icon-dice",
-        rollDice = "charactercreate-icon-dice",
+        diceIcon = "lootroll-toast-icon-need-up",
+        diceIconHover = "lootroll-toast-icon-need-highlight",
+        diceIconPressed = "lootroll-toast-icon-need-down",
+        rollDice = "lootroll-toast-icon-need-up",
+        rollDiceHover = "lootroll-toast-icon-need-highlight",
+        rollDicePressed = "lootroll-toast-icon-need-down",
         resizeGrip = "UI-HUD-UnitFrame-Player-PortraitOn-CornerEmbellishment",
         sessionStatusDot = "LevelUp-Dot-Green",
         info = "Interface\\Common\\help-i",
@@ -106,9 +115,11 @@ DiceSim.Theme = {
         toolClose = "uitools-icon-close",
         toolCollapseWindow = "uitools-icon-collapse-window",
         toolExternalWindow = "uitools-icon-external-window",
-        raidAnnounce = "voicechat-icon-speaker",
-        roster = "squad_size_trios",
-        promote = "plunderstorm-glues-icon-leader",
+        raidAnnounce = "minimap-genericevent-hornicon-small",
+        roster = "friends-icon-tab-friendRequest",
+        rosterInactive = "friends-icon-tab-friendRequest-inactive",
+        promote = "friends-icon-raidLead",
+        progress = "friends-icon-recentAlly",
         rounds = "TaxiNode_Continent_Neutral_Timed",
         roundTrackerBg = "challenges-timerbg",
         announcementParchment = "islands-queue-card2",
@@ -124,6 +135,14 @@ DiceSim.Theme = {
         output = "Interface\\AddOns\\DiceSim\\Interface\\Common\\house-list-container-open.blp",
     },
 }
+
+if DiceSim.IsForeverClient then
+    local textures = DiceSim.Theme.textures
+    textures.nineSliceLayout = "Dialog"
+    textures.settings = "Interface\\Buttons\\UI-OptionsButton"
+    textures.resizeGrip = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up"
+    textures.resizeGripHighlight = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight"
+end
 
 function DiceSim:ApplyTextureOrAtlas(texture, source, useAtlasSize)
     if not texture or not source then
@@ -170,6 +189,21 @@ end
 -- Build a resizable border from WoW atlas regions. Corner textures retain their
 -- atlas dimensions; the edges stretch to fill the space between them.
 function DiceSim:CreateNineSliceBorder(parent, layer)
+    if NineSliceUtil and NineSliceUtil.GetLayout and NineSliceUtil.ApplyLayout then
+        local layoutName = self.Theme.textures.nineSliceLayout or "Dialog"
+        local layout = NineSliceUtil.GetLayout(layoutName)
+        if layout then
+            local border = CreateFrame("Frame", nil, parent)
+            border:SetAllPoints(parent)
+            border:SetFrameLevel(parent:GetFrameLevel() + 1)
+            border:EnableMouse(false)
+            border.layoutTextureLayer = layer or "BORDER"
+            NineSliceUtil.ApplyLayout(border, layout)
+            border.LayoutName = layoutName
+            return border
+        end
+    end
+
     local atlases = self.Theme.textures.nineSlice
     local border = CreateFrame("Frame", nil, parent)
     border:SetAllPoints(parent)

@@ -3,8 +3,8 @@ local DiceSim = _G.DiceSim
 local RESIZE_GRIP_SIZE = 26
 local RESIZE_GRIP_LEVEL_OFFSET = 130
 local BASE_PANEL_LEVEL = 40
-local RESIZE_GRIP_COLOR = { 0.90, 0.77, 0.42 }
-local RESIZE_GRIP_HOVER_COLOR = { 1.00, 0.93, 0.60 }
+local RESIZE_GRIP_COLOR = DiceSim.IsForeverClient and { 1, 1, 1 } or { 0.90, 0.77, 0.42 }
+local RESIZE_GRIP_HOVER_COLOR = DiceSim.IsForeverClient and { 1, 1, 1 } or { 1.00, 0.93, 0.60 }
 DiceSim.ResizeGripLevelOffset = RESIZE_GRIP_LEVEL_OFFSET
 
 function DiceSim:BringWindowToFront(frame)
@@ -70,7 +70,7 @@ function DiceSim:MakeWindowInteractive(frame, options)
 
     local highlight = grip:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints(grip)
-    if not DiceSim:ApplyTextureOrAtlas(highlight, DiceSim.Theme.textures.resizeGrip) then
+    if not DiceSim:ApplyTextureOrAtlas(highlight, DiceSim.Theme.textures.resizeGripHighlight or DiceSim.Theme.textures.resizeGrip) then
         highlight:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     end
     highlight:SetVertexColor(1.00, 0.93, 0.60, 0.75)

@@ -30,7 +30,7 @@ local function LimitInputWords(input, limit)
 end
 
 function DiceSim:CreateBuffDebuffPanel(parent)
-    local panel = CreatePanel(parent, "DiceSimBuffDebuffPanel", 390, 370)
+    local panel = CreatePanel(parent, "DiceSimBuffDebuffPanel", 390, 410)
     panel.TutorialKey = "buffDebuff"
     panel:SetPoint("CENTER", parent, "CENTER", 0, 0)
 
@@ -46,34 +46,27 @@ function DiceSim:CreateBuffDebuffPanel(parent)
     panel.Title = title
 
     panel.SelectedIcon = FALLBACK_AFFECT_ICON_OPTIONS[1].icon
+    panel.SelectedBorder = AFFECT_BORDER_OPTIONS[1].value
 
-    local iconLabel = CreateLabel(panel, "Portrait")
+    local iconLabel = CreateLabel(panel, "Icon")
     iconLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", 42, -58)
     panel.IconLabel = iconLabel
 
-    local iconButton = CreateFrame("Button", nil, panel)
+    local iconButton = CreateFrame("Button", nil, panel, "BackdropTemplate")
     iconButton:SetPoint("TOP", iconLabel, "BOTTOM", 0, -6)
-    iconButton:SetSize(64, 64)
+    iconButton:SetSize(58, 58)
+    iconButton:SetBackdrop(nil)
     panel.IconButton = iconButton
 
     local iconPreview = iconButton:CreateTexture(nil, "ARTWORK")
-    iconPreview:SetSize(44, 44)
+    iconPreview:SetSize(48, 48)
     iconPreview:SetPoint("CENTER")
     self:ApplyTextureOrAtlas(iconPreview, panel.SelectedIcon)
     panel.IconPreview = iconPreview
-
-    local iconRing = iconButton:CreateTexture(nil, "OVERLAY")
-    iconRing:SetAllPoints()
-    self:ApplyTextureOrAtlas(iconRing, "Artifacts-PerkRing-Final")
-    panel.IconRing = iconRing
-
-    local iconGlow = iconButton:CreateTexture(nil, "HIGHLIGHT")
-    iconGlow:SetAllPoints()
-    self:ApplyTextureOrAtlas(iconGlow, "Artifacts-PerkRing-Final")
-    iconGlow:SetBlendMode("ADD")
-    iconGlow:SetVertexColor(1.0, 0.74, 0.22, 0.9)
-    iconButton:SetHighlightTexture(iconGlow, "ADD")
-
+    local borderPreview = iconButton:CreateTexture(nil, "OVERLAY")
+    borderPreview:SetAllPoints(iconButton)
+    self:ApplyTextureOrAtlas(borderPreview, panel.SelectedBorder)
+    panel.BorderPreview = borderPreview
     iconButton:SetScript("OnClick", function()
         self:OpenIconPicker("Choose Buff Icon", function(icon)
             panel.SelectedIcon = icon
@@ -91,8 +84,21 @@ function DiceSim:CreateBuffDebuffPanel(parent)
     SetInputPlaceholder(nameInput, "Buff name")
     panel.NameInput = nameInput
 
+    local typeLabel = CreateLabel(panel, "Type")
+    typeLabel:SetPoint("TOPLEFT", nameInput, "BOTTOMLEFT", 0, -8)
+    panel.TypeLabel = typeLabel
+
+    local typeField = CreateDropdownField(panel, "Gold", AFFECT_BORDER_OPTIONS, function(value)
+        panel.SelectedBorder = value
+        self:ApplyTextureOrAtlas(panel.BorderPreview, value)
+    end)
+    typeField:SetPoint("TOPLEFT", typeLabel, "BOTTOMLEFT", 0, -4)
+    typeField:SetWidth(166)
+    typeField.Value = panel.SelectedBorder
+    panel.TypeField = typeField
+
     local detailsInput = CreateTextInputBox(panel, 354, 86, 2400, true)
-    detailsInput:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -150)
+    detailsInput:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -190)
     detailsInput:SetWidth(354)
     detailsInput:SetHeight(86)
     detailsInput:SetTextInsets(8, 8, 8, 8)
@@ -149,6 +155,7 @@ function DiceSim:CreateBuffDebuffPanel(parent)
         DiceSim:AddAffectToContext(context, affectType, {
             type = affectType,
             icon = panel.SelectedIcon,
+            border = panel.SelectedBorder,
             name = panel.NameInput and panel.NameInput:GetText() or "",
             details = panel.DetailsInput and panel.DetailsInput:GetText() or "",
             appliesTo = panel.AppliesTo or (panel.AppliesToField and panel.AppliesToField.Value) or nil,
@@ -167,7 +174,7 @@ function DiceSim:CreateBuffDebuffPanel(parent)
         nameLabel:ClearAllPoints()
         nameLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", left + 188, -62)
         detailsInput:ClearAllPoints()
-        detailsInput:SetPoint("TOPLEFT", panel, "TOPLEFT", left, -150)
+        detailsInput:SetPoint("TOPLEFT", panel, "TOPLEFT", left, -190)
         detailsInput:SetWidth(groupWidth)
     end
     panel:LayoutContent()

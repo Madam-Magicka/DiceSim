@@ -2,6 +2,40 @@
 
 local DiceSim = _G.DiceSim
 
+local function SetTrayButtonAtlases(button, normal, hover, pressed, disabled)
+    button.UseGoldHoverTint = true
+    button.ShrinkOnPress = true
+    button.AtlasSet = {
+        normal = normal,
+        hover = hover or normal,
+        pressed = pressed or normal,
+        disabled = disabled or normal,
+    }
+    button.IconAtlas = normal
+    DiceSim:ApplyTextureOrAtlas(button.Icon, normal, false)
+    button:SetSize(DiceSim.Theme.sizes.toolbarButton, DiceSim.Theme.sizes.toolbarButton)
+    button:SetIconSize(DiceSim.Theme.sizes.toolbarIcon)
+    if button.SyncIconHover then
+        button:SyncIconHover()
+    end
+end
+
+local function SetSettingsButtonAtlases(button)
+    local normal = "decor-controls-settings-default"
+    button.AtlasSet = {
+        normal = normal,
+        hover = "decor-controls-settings-active",
+        pressed = "decor-controls-settings-pressed",
+        active = "decor-controls-settings-active",
+        disabled = normal,
+    }
+    button.IconAtlas = normal
+    DiceSim:ApplyTextureOrAtlas(button.Icon, normal, false)
+    if button.SyncIconHover then
+        button:SyncIconHover()
+    end
+end
+
 function DiceSim:Toggle()
     if not self.Frame then
         self:CreateMainFrame()
@@ -160,6 +194,7 @@ function DiceSim:CreateMainFrame()
     end
 
     local settingsButton = CreateTrayButton(topTray, "DiceSimSettingsButton", theme.textures.settings, "Settings")
+    SetSettingsButtonAtlases(settingsButton)
     HideControlSquare(settingsButton)
     settingsButton:SetSize(theme.sizes.iconButton, theme.sizes.iconButton)
     settingsButton:SetIconSize(26)
@@ -192,7 +227,7 @@ function DiceSim:CreateMainFrame()
     end)
     self.TopCloseButton = closeButton
 
-    local bottomTray = CreateTray(frame, nil, 238, 44)
+    local bottomTray = CreateTray(frame, nil, 264, 44)
     bottomTray:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -18, 14)
     bottomTray:SetFrameLevel(frame:GetFrameLevel() + 8)
     self:ApplyBackdrop(bottomTray, theme.colors.controlBg, theme.colors.controlBorder, 1)
@@ -208,8 +243,8 @@ function DiceSim:CreateMainFrame()
     self.DMButton = dmButton
 
     local logButton = CreateTrayButton(bottomTray, "DiceSimLogButton", theme.textures.eventLogIcon, "Event Log")
-    logButton.IconSize = 40
-    logButton.Icon:SetSize(40, 40)
+    SetTrayButtonAtlases(logButton, theme.textures.eventLogIcon)
+    logButton:SetIconSize(theme.sizes.toolbarIcon + 2)
     logButton:SetScript("OnClick", function()
         self:ToggleEventLogPanel()
     end)
@@ -222,18 +257,22 @@ function DiceSim:CreateMainFrame()
     self.EventLogUnreadMarker = unreadMarker
 
     local sheetButton = CreateTrayButton(bottomTray, "DiceSimSheetButton", theme.textures.sheetIcon, "Sheet")
+    SetTrayButtonAtlases(sheetButton, theme.textures.sheetIcon)
     sheetButton:SetScript("OnClick", function()
         self:ToggleSheetPanel()
     end)
     self.SheetButton = sheetButton
 
     local diceButton = CreateTrayButton(bottomTray, "DiceSimDiceButton", theme.textures.diceIcon, "Dice")
+    SetTrayButtonAtlases(diceButton, theme.textures.diceIcon, theme.textures.diceIconHover, theme.textures.diceIconPressed)
     diceButton:SetScript("OnClick", function()
         self:ToggleDicePanel()
     end)
     self.DiceButton = diceButton
 
     local addButton = CreateTrayButton(bottomTray, "DiceSimAddButton", "Interface\\Buttons\\UI-PlusButton-Up", "Add")
+    addButton.UseGoldHoverTint = true
+    addButton.ShrinkOnPress = true
     addButton.AtlasSet = {
         normal = theme.textures.topAdd,
         hover = theme.textures.topAdd,
@@ -337,12 +376,14 @@ function DiceSim:RefreshMinimizedStatus()
     end
 
     if self.ActiveSessionId then
-        self.MinimizedStatusDot:SetVertexColor(0.10, 0.88, 0.34, 1)
+        self:ApplyTextureOrAtlas(self.MinimizedStatusDot, "friends-status-online")
+        self.MinimizedStatusDot:SetVertexColor(1, 1, 1, 1)
         if self.MinimizedStatusText then
             self.MinimizedStatusText:SetText("Ongoing session")
         end
     else
-        self.MinimizedStatusDot:SetVertexColor(0.90, 0.12, 0.10, 1)
+        self:ApplyTextureOrAtlas(self.MinimizedStatusDot, "friends-status-busy")
+        self.MinimizedStatusDot:SetVertexColor(1, 1, 1, 1)
         if self.MinimizedStatusText then
             self.MinimizedStatusText:SetText("No active session")
         end
@@ -379,8 +420,16 @@ function DiceSim:OpenBuffDebuffPanel(context, affectType)
             self.BuffDebuffPanel.ModifierInput:SetText("0")
         end
         self.BuffDebuffPanel.SelectedIcon = FALLBACK_AFFECT_ICON_OPTIONS[1].icon
+        self.BuffDebuffPanel.SelectedBorder = AFFECT_BORDER_OPTIONS[1].value
         if self.BuffDebuffPanel.IconPreview then
             self:ApplyTextureOrAtlas(self.BuffDebuffPanel.IconPreview, self.BuffDebuffPanel.SelectedIcon)
+        end
+        if self.BuffDebuffPanel.BorderPreview then
+            self:ApplyTextureOrAtlas(self.BuffDebuffPanel.BorderPreview, self.BuffDebuffPanel.SelectedBorder)
+        end
+        if self.BuffDebuffPanel.TypeField then
+            self.BuffDebuffPanel.TypeField.Value = self.BuffDebuffPanel.SelectedBorder
+            self.BuffDebuffPanel.TypeField.Label:SetText("Gold")
         end
         if self.BuffDebuffPanel.IconButton then
             self.BuffDebuffPanel.IconButton.SelectedIcon = self.BuffDebuffPanel.SelectedIcon

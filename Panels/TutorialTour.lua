@@ -114,12 +114,6 @@ function DiceSim:CreateTutorialTour(parent)
     overlay:EnableMouse(false)
     overlay:Hide()
 
-    local shade = overlay:CreateTexture(nil, "BACKGROUND")
-    shade:SetTexture("Interface\\Buttons\\WHITE8X8")
-    shade:SetAllPoints(overlay)
-    shade:SetColorTexture(0, 0, 0, 0.36)
-    overlay.Shade = shade
-
     local highlight = CreateFrame("Frame", nil, overlay, "BackdropTemplate")
     highlight:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",

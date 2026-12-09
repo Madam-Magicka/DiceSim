@@ -114,16 +114,16 @@ function DiceSim:CreateDicePanel(parent, anchor)
     self.DiceOutputText = outputText
 
     local rollButton = CreateTrayButton(resultArea, "DiceSimRollButton", self.Theme.textures.rollDice, "Roll")
-    rollButton:SetSize(42, 42)
-    rollButton.IconSize = 38
-    rollButton.Icon:SetSize(38, 38)
+    rollButton:SetSize(self.Theme.sizes.toolbarButton, self.Theme.sizes.toolbarButton)
+    rollButton:SetIconSize(self.Theme.sizes.toolbarIcon)
     rollButton:SetPoint("BOTTOM", resultArea, "BOTTOM", 0, 18)
     rollButton.AtlasSet = {
         normal = self.Theme.textures.rollDice,
-        hover = self.Theme.textures.rollDice,
-        pressed = self.Theme.textures.rollDice,
+        hover = self.Theme.textures.rollDiceHover,
+        pressed = self.Theme.textures.rollDicePressed,
         disabled = self.Theme.textures.rollDice,
     }
+    rollButton.IconAtlas = self.Theme.textures.rollDice
     self:ApplyTextureOrAtlas(rollButton.Icon, rollButton.AtlasSet.normal, false)
     rollButton.Icon:Show()
     local function SetRollIconHoverTint(hovered)

@@ -1,7 +1,6 @@
 -- Sheet panel UI and controls.
 
 local DiceSim = _G.DiceSim
-local Clamp = DiceSim.Utils.Clamp
 local CLASS_BACKGROUND_ATLASES = {
     MAGE = "UI-Character-Info-Mage-BG",
     PALADIN = "UI-Character-Info-Paladin-BG",
@@ -397,42 +396,9 @@ function DiceSim:CreateSheetPanel(parent, anchor)
     panel.StatInputs = {}
     panel.StatRows = {}
 
-    local pointBudgetRow = CreateFrame("Frame", nil, sheetContent)
-    pointBudgetRow:SetSize(220, 26)
-    pointBudgetRow:SetPoint("TOP", biographyContainer, "BOTTOM", 0, -12)
-
-    local pointBudgetMinus = CreateProfileAdjustButton(pointBudgetRow, "Interface\\Buttons\\UI-MinusButton-Up", "Decrease Points")
-    pointBudgetMinus:SetPoint("LEFT", pointBudgetRow, "LEFT", 0, 0)
-    pointBudgetMinus:Show()
-    pointBudgetMinus:SetScript("OnClick", function()
-        self:AdjustSheetPointBudget(-1)
-    end)
-    table.insert(panel.EditableControls, pointBudgetMinus)
-
-    local pointBudget = pointBudgetRow:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    pointBudget:SetWidth(150)
-    pointBudget:SetJustifyH("CENTER")
-    pointBudget:SetPoint("LEFT", pointBudgetMinus, "RIGHT", 4, 0)
-    pointBudget:SetText("Points: " .. CHARACTER_POINT_BUDGET .. "/" .. CHARACTER_POINT_BUDGET)
-    panel.PointBudgetText = pointBudget
-
-    local pointTitleArt = pointBudgetRow:CreateTexture(nil, "BACKGROUND")
-    self:ApplyTextureOrAtlas(pointTitleArt, "UI-Character-Info-Title")
-    pointTitleArt:SetSize(172, 34)
-    pointTitleArt:SetPoint("CENTER", pointBudget, "CENTER", 0, 0)
-    pointTitleArt:SetDrawLayer("BACKGROUND", 1)
-
-    local pointBudgetPlus = CreateProfileAdjustButton(pointBudgetRow, "Interface\\Buttons\\UI-PlusButton-Up", "Increase Points")
-    pointBudgetPlus:SetPoint("LEFT", pointBudget, "RIGHT", 4, 0)
-    pointBudgetPlus:Show()
-    pointBudgetPlus:SetScript("OnClick", function()
-        self:AdjustSheetPointBudget(1)
-    end)
-    table.insert(panel.EditableControls, pointBudgetPlus)
-
     local attributesHeaderRow = CreateFrame("Frame", nil, sheetContent)
     attributesHeaderRow:SetSize(236, 26)
-    attributesHeaderRow:SetPoint("TOP", pointBudgetRow, "BOTTOM", 0, -16)
+    attributesHeaderRow:SetPoint("TOP", biographyContainer, "BOTTOM", 0, -16)
 
     local attributesTitleArt = attributesHeaderRow:CreateTexture(nil, "BACKGROUND")
     self:ApplyTextureOrAtlas(attributesTitleArt, "UI-Character-Info-Title")
@@ -508,12 +474,13 @@ function DiceSim:CreateSheetPanel(parent, anchor)
             DiceSim:RefreshSheetMath()
         end)
         input:SetScript("OnEditFocusLost", function(self)
-            local statValue = Clamp(tonumber(self:GetText()) or CHARACTER_DEFAULT_STAT, CHARACTER_STAT_MIN, CHARACTER_STAT_MAX)
-            self:SetText(tostring(statValue))
-
-            if DiceSim.SheetPanel.PointsSpent and DiceSim.SheetPanel.PointsSpent > DiceSim:GetSheetPointBudget() then
-                self:SetText(self.LastValidValue or tostring(CHARACTER_DEFAULT_STAT))
+            local statValue = tonumber(self:GetText())
+            if statValue == nil then
+                statValue = tonumber(self.LastValidValue) or CHARACTER_DEFAULT_STAT
             end
+            self:SetText(tostring(statValue))
+            self.LastValidValue = tostring(statValue)
+            DiceSim:RefreshSheetMath()
         end)
 
         row.NameInput = statName
@@ -583,25 +550,39 @@ function DiceSim:CreateSheetPanel(parent, anchor)
         minus:Show()
 
         local counter = CreateFrame("Frame", nil, group)
-        counter:SetSize(54, 30)
+        counter:SetSize(72, 30)
         counter:SetPoint("CENTER", group, "CENTER", 0, -10)
         local defaultValue, defaultMax = self:GetDefaultSheetMetric(metric)
         counter.Value = defaultValue
         counter.Max = defaultMax
 
-        local counterInput = CreateInputBox(counter, 54, 20)
+        local counterInput = CreateInputBox(counter, 72, 20)
         counterInput:SetPoint("CENTER", counter, "CENTER", 0, 0)
         counterInput:SetNumeric(false)
-        counterInput:SetMaxLetters(7)
+        counterInput:SetMaxLetters(24)
+        counterInput:SetFontObject(GameFontHighlightSmall)
         counterInput:SetText(counter.Value .. "/" .. counter.Max)
-        counterInput:SetScript("OnTextChanged", function(input)
-            local currentText, maxText = string.match(input:GetText() or "", "^%s*(%-?%d+)%s*/%s*(%d+)%s*$")
-            local maximum = Clamp(math.floor(tonumber(maxText) or counter.Max or 100), 0, 999)
-            counter.Value = maximum > 0 and Clamp(math.floor(tonumber(currentText or input:GetText()) or 0), 0, maximum) or 0
-            counter.Max = maximum
-        end)
         counterInput:SetScript("OnEditFocusLost", function(input)
-            self:SetSheetMetricValue(metric, input:GetText())
+            local text = string.match(input:GetText() or "", "^%s*(.-)%s*$")
+            local slash = string.find(text, "/", 1, true)
+            local current, maximum
+            if slash then
+                current = tonumber(string.match(string.sub(text, 1, slash - 1), "^%s*(.-)%s*$"))
+                maximum = tonumber(string.match(string.sub(text, slash + 1), "^%s*(.-)%s*$"))
+            else
+                current = tonumber(text)
+                maximum = current
+            end
+            if current == nil or maximum == nil then
+                input:SetText(counter.Value .. "/" .. counter.Max)
+                return
+            end
+            self:SetSheetMetricValue(metric, current, maximum)
+        end)
+        counterInput:SetScript("OnEnterPressed", counterInput.ClearFocus)
+        counterInput:SetScript("OnEscapePressed", function(input)
+            input:SetText(counter.Value .. "/" .. counter.Max)
+            input:ClearFocus()
         end)
         counter.Input = counterInput
 
@@ -631,22 +612,31 @@ function DiceSim:CreateSheetPanel(parent, anchor)
     panel.ArmorCounter = createSheetMetric("armor", "Armor", "Interface\\Icons\\INV_Shield_06", -firstMetricX)
 
     local affectSection = CreateFrame("Frame", nil, sheetContent)
-    affectSection:SetSize(320, 112)
+    affectSection:SetSize(320, 152)
     panel.AffectSection = affectSection
 
     local function createSheetAffectRow(labelText, anchor, affectType)
-        local label = CreateLabel(affectSection, labelText)
+        local header = CreateFrame("Frame", nil, affectSection)
+        header:SetSize(236, 26)
         if anchor then
-            label:SetPoint("TOP", anchor, "BOTTOM", 0, -8)
+            header:SetPoint("TOP", anchor, "BOTTOM", 0, -8)
         else
-            label:SetPoint("TOP", affectSection, "TOP", 0, 0)
+            header:SetPoint("TOP", affectSection, "TOP", 0, 0)
         end
-        label:SetWidth(320)
-        label:SetJustifyH("CENTER")
+
+        local titleArt = header:CreateTexture(nil, "BACKGROUND")
+        self:ApplyTextureOrAtlas(titleArt, "UI-Character-Info-Title")
+        titleArt:SetSize(190, 32)
+        titleArt:SetPoint("CENTER", header, "CENTER")
+
+        local title = header:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        title:SetPoint("CENTER", header, "CENTER")
+        title:SetWidth(190)
+        title:SetText(labelText)
 
         local row = CreateFrame("Frame", nil, affectSection)
         row:SetSize(320, 42)
-        row:SetPoint("TOP", label, "BOTTOM", 0, -4)
+        row:SetPoint("TOP", header, "BOTTOM", 0, -4)
 
         local minus = CreateTrayButton(row, nil, "Interface\\Buttons\\UI-MinusButton-Up", "Remove " .. labelText)
         minus:SetPoint("LEFT", row, "LEFT", 0, 0)
