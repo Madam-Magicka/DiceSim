@@ -169,7 +169,17 @@ function DiceSim:CreateSheetPanel(parent, anchor)
         panel:Hide()
     end)
 
-    local importButton = CreateTrayButton(panel, "DiceSimSheetImportButton", "AnimCreate_Icon_Folder", "Import Dice System")
+    local importButton = CreateTrayButton(panel, "DiceSimSheetImportButton", self.Theme.textures.diceSystemImport, "Import Dice System")
+    importButton.AtlasSet = {
+        normal = self.Theme.textures.diceSystemImport,
+        hover = self.Theme.textures.diceSystemImport,
+        pressed = self.Theme.textures.diceSystemImport,
+        disabled = self.Theme.textures.diceSystemImportInactive,
+    }
+    importButton.UseGoldHoverTint = true
+    importButton.ShrinkOnPress = true
+    importButton.IconAtlas = self.Theme.textures.diceSystemImport
+    self:ApplyTextureOrAtlas(importButton.Icon, importButton.AtlasSet.normal, false)
     importButton:SetPoint("TOPRIGHT", closeButton, "TOPLEFT", -4, 0)
     importButton:SetScript("OnClick", function()
         if self:CanImportDiceSystem(panel.Unit or "player") then

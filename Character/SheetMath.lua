@@ -323,5 +323,13 @@ function DiceSim:SetSheetEditable(isEditable)
         local canImport = self.CanImportDiceSystem and self:CanImportDiceSystem(self.SheetPanel.Unit or "player")
         self.SheetPanel.ImportButton:EnableMouse(canImport)
         self.SheetPanel.ImportButton:SetAlpha(canImport and 1 or 0.45)
+        local atlas = canImport
+            and self.SheetPanel.ImportButton.AtlasSet.normal
+            or self.SheetPanel.ImportButton.AtlasSet.disabled
+        self.SheetPanel.ImportButton.IconAtlas = atlas
+        self:ApplyTextureOrAtlas(self.SheetPanel.ImportButton.Icon, atlas, false)
+        if self.SheetPanel.ImportButton.SyncIconHover then
+            self.SheetPanel.ImportButton:SyncIconHover()
+        end
     end
 end

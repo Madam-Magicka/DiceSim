@@ -3,7 +3,7 @@
 ## Title: DiceSim
 ## Notes: DnD-focused dice interface for World of Warcraft.
 ## Author: DiceSim
-## Version: 1.1.2
+## Version: 1.1.3
 ## IconTexture: Interface\AddOns\DiceSim\UI\BLPs\DiceSimLogo.blp
 ## SavedVariables: DiceSimDB
 

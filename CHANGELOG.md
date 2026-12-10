@@ -1,5 +1,11 @@
 # DiceSim
 
+## [v1.1.3](https://github.com/Madam-Magicka/DiceSim/tree/v1.1.3) (2026-12-10)
+
+### Updated
+- Updated the import, raid announce, and rounds button artwork to use the requested WoW atlases.
+- Added hover tinting and shrink-on-press behavior to the import button.
+
 ## [v1.1.2](https://github.com/Madam-Magicka/DiceSim/tree/v1.1.2) (2026-12-08)
 [Full Changelog](https://github.com/Madam-Magicka/DiceSim/compare/v1.1.1...v1.1.2) [Previous Releases](https://github.com/Madam-Magicka/DiceSim/releases)
 
